@@ -425,6 +425,33 @@ async function renderActiveView() {
 const IDUL_ADHA_1448_ISO = "2027-05-17T00:00:00+07:00";
 let countdownTimerId = null;
 
+const HIJRI_MONTHS_ID = [
+  "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir",
+  "Jumadil Awal", "Jumadil Akhir", "Rajab", "Sya'ban",
+  "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah"
+];
+
+function formatHijriSafeId(dateObj) {
+  const calendars = ["en-u-ca-islamic-umalqura", "en-u-ca-islamic"];
+  for (const loc of calendars) {
+    try {
+      const parts = new Intl.DateTimeFormat(loc, {
+        day: "numeric",
+        month: "numeric",
+        year: "numeric",
+        timeZone: "Asia/Jakarta"
+      }).formatToParts(dateObj);
+      const day = Number(parts.find((x) => x.type === "day")?.value || 0);
+      const month = Number(parts.find((x) => x.type === "month")?.value || 0);
+      const year = Number(parts.find((x) => x.type === "year")?.value || 0);
+      if (day >= 1 && month >= 1 && month <= 12 && year > 1400) {
+        return `${day} ${HIJRI_MONTHS_ID[month - 1]} ${year} H`;
+      }
+    } catch (_) {}
+  }
+  return "1448 H";
+}
+
 function getTodayDatesWib() {
   const now = new Date();
   const masehi = new Intl.DateTimeFormat("id-ID", {
@@ -434,27 +461,7 @@ function getTodayDatesWib() {
     year: "numeric",
     timeZone: "Asia/Jakarta"
   }).format(now);
-
-  let hijri = "";
-  try {
-    hijri = new Intl.DateTimeFormat("id-ID-u-ca-islamic-umalqura", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Jakarta"
-    }).format(now);
-  } catch (_) {
-    try {
-      hijri = new Intl.DateTimeFormat("id-ID-u-ca-islamic", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Jakarta"
-      }).format(now);
-    } catch (__) {
-      hijri = "1448 H";
-    }
-  }
+  const hijri = formatHijriSafeId(now);
   return { masehi, hijri };
 }
 
