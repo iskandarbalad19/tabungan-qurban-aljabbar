@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="portal-nav no-print">
+    <div class="nav-inner">
+      <a href="#beranda" class="brand" data-nav="beranda">
+        <span class="brand-logo">
+          <img src="assets/logo-aljabbar.png" alt="Logo Majelis Ta'lim Al Jabbar" class="brand-logo-img" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Majelis Ta'lim Al Jabbar</span>
+          <span class="brand-sub">Tabungan Qurban 1448 H / 2027 M</span>
+        </span>
+      </a>
+
+      <nav class="desktop-menu" aria-label="Menu utama">
+        <button class="top-link active" data-view="beranda" type="button">Beranda</button>
+
+        <div id="topProgramDropdown" class="nav-dropdown">
+          <button class="top-link has-caret" id="programDropdownBtn" type="button" aria-expanded="false">
+            Program Tabungan Qurban <span class="caret">▾</span>
+          </button>
+          <div class="dropdown-panel" id="programDropdownPanel">
+            <button class="drop-item" data-view="daftar-program" type="button">
+              <strong>Daftar Tabungan Qurban</strong>
+              <span>Paket sapi & kambing, kelompok kolektif, pendaftaran</span>
+            </button>
+            <button class="drop-item" data-view="tabungan-anda" type="button">
+              <strong>Tabungan Qurban Anda</strong>
+              <span>Rekap setoran, kekurangan, riwayat & kwitansi</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="topLaporanBtn" class="top-link" data-view="laporan" type="button">Laporan</button>
+        <button id="topAdminBtn" class="top-link hidden" data-view="admin" type="button">Panel Admin</button>
+      </nav>
+
+      <div class="nav-actions">
+        <div id="profileMenuWrap" class="profile-menu-wrap hidden">
+          <button id="navUserBadge" class="user-pill user-pill-btn" type="button" aria-expanded="false" aria-haspopup="true"></button>
+          <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
+            <div class="profile-greeting">
+              <div class="profile-salam">Assalamu’alaikum,</div>
+              <div id="profileFullName" class="profile-name"></div>
+              <div id="profileMeta" class="profile-meta"></div>
+            </div>
+            <div class="profile-divider"></div>
+            <button id="profileChangePwBtn" class="profile-item" type="button" role="menuitem">Ubah Password</button>
+            <button id="navLogoutBtn" class="profile-item profile-item-danger" type="button" role="menuitem">Keluar</button>
+          </div>
+        </div>
+        <button id="navLoginBtn" class="btn btn-gold-solid btn-nav" type="button">Masuk</button>
+        <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="Buka menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="drawerBackdrop" class="drawer-backdrop hidden no-print"></div>
+  <aside id="drawer" class="drawer hidden no-print" aria-label="Menu navigasi mobile">
+    <div class="drawer-head">
+      <div>
+        <div id="drawerUserName" class="row-title">Pengunjung</div>
+        <div id="drawerUserRole" class="row-sub">Belum masuk</div>
+      </div>
+      <button id="closeDrawerBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="nav-item active" data-view="beranda" type="button">Beranda</button>
+      <div id="drawerProgramLabel" class="drawer-section-label">Program Tabungan Qurban</div>
+      <button id="drawerDaftarBtn" class="nav-item nav-sub" data-view="daftar-program" type="button">Daftar Tabungan Qurban</button>
+      <button id="drawerTabunganBtn" class="nav-item nav-sub" data-view="tabungan-anda" type="button">Tabungan Qurban Anda</button>
+      <button id="drawerLaporanBtn" class="nav-item" data-view="laporan" type="button">Laporan</button>
+      <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
+    </nav>
+    <button id="drawerLoginBtn" class="btn btn-primary" type="button">Masuk / Daftar</button>
+    <button id="drawerChangePwBtn" class="btn btn-outline hidden" type="button">Ubah Password</button>
+    <button id="logoutBtn" class="btn btn-danger hidden" type="button">Keluar</button>
+  </aside>
+
+  <section id="heroBanner" class="hero-banner no-print">
+    <div class="hero-mandala" aria-hidden="true">
+      <img src="assets/mandala-islamic.png" alt="" class="hero-mandala-img" />
+    </div>
+    <div class="hero-inner" id="heroContent"></div>
+  </section>
+
+  <main id="appRoot" class="portal-main">
+    <section id="viewBeranda"></section>
+    <section id="viewDaftarProgram" class="hidden"></section>
+    <section id="viewTabunganAnda" class="hidden"></section>
+    <section id="viewLaporan" class="hidden"></section>
+    <section id="viewAdmin" class="hidden"></section>
+  </main>
+
+  <div id="authModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-split-shell">
+      <div class="auth-split-left">
+        <div class="auth-mandala" aria-hidden="true">
+          <img src="assets/mandala-islamic.png" alt="" class="auth-mandala-img" />
+        </div>
+        <div class="auth-left-content">
+          <div class="auth-left-brand">
+            <img src="assets/logo-aljabbar.png" alt="Logo Al Jabbar" class="auth-left-logo" />
+            <span>MAJELIS TA'LIM DAN DZIKIR ALJABBAR</span>
+          </div>
+          <h1 class="auth-left-title">Program Tabungan Qurban 1448 H / 2027 M</h1>
+          <div class="auth-gold-line"></div>
+          <p class="auth-left-tagline">Menabung dengan niat, Berqurban dengan ikhlas.</p>
+          <p class="auth-left-desc">Pantau perkembangan tabungan, catat setiap setoran, unduh kwitansi resmi, dan akses laporan transparansi dana secara mudah dan amanah.</p>
+        </div>
+        <div class="auth-left-foot">RT 05 RW 07 Pondok Kacang Timur · Pondok Aren, Tangerang Selatan</div>
+      </div>
+
+      <div class="auth-split-right">
+
+        <div class="auth-brand">
+          <img src="assets/logo-aljabbar.png" alt="Logo Majelis Ta'lim Al Jabbar" class="auth-logo" />
+          <h2 id="authModalTitle" class="auth-salam">Assalamu’alaikum warahmatullahi wabarakatuh</h2>
+          <p class="auth-subtitle">Ahlan wa Sahlan, Bapak/Ibu Shohibul Qurban</p>
+        </div>
+
+        <div id="authAlert" class="alert alert-info hidden" style="margin-bottom:12px;"></div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginUsername">Username</label>
+            <input id="loginUsername" autocomplete="username" required placeholder="contoh: nama.anda.01" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="pw-wrap">
+              <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan password" />
+              <button id="toggleLoginPwBtn" class="pw-toggle" type="button" aria-label="Tampilkan password">Lihat</button>
+            </div>
+          </div>
+          <div class="auth-helper-row">
+            <button id="forgotPwBtn" class="auth-link-btn" type="button">Lupa Password?</button>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Masuk</button>
+          <p class="auth-switch-text">Belum punya akun? <button id="gotoRegisterLink" class="auth-link-btn" type="button">Daftar di Sini</button></p>
+        </form>
+
+        <div id="forgotPwPanel" class="alert alert-warn hidden" style="margin-top:12px;">
+          <strong>Pemulihan Akun / Lupa Password</strong><br>
+          Demi keamanan, reset password dilakukan setelah verifikasi identitas oleh Admin Panitia.<br>
+          <a href="https://wa.me/6281318531247?text=Assalamu'alaikum%20Admin%2C%20saya%20butuh%20bantuan%20reset%20password%20akun%20Tabungan%20Qurban%20Al%20Jabbar." target="_blank" rel="noopener noreferrer" style="color:#065f46;font-weight:700;">Hubungi Admin via WhatsApp (0813-1853-1247)</a>
+        </div>
+
+        <form id="registerForm" class="hidden">
+          <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true"><label for="regWebsite">Jangan diisi</label><input id="regWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+          <div class="alert alert-warn" style="margin-bottom:12px;">
+            Aturan: <strong>1 akun 1 nama</strong>. Akun diaktifkan setelah verifikasi/persetujuan Admin Panitia. Akun Admin tidak dibuat melalui registrasi publik.
+          </div>
+          <div class="field">
+            <label for="regFullName">Nama Lengkap / Nama Shohibul</label>
+            <input id="regFullName" required placeholder="contoh: Kel. Bapak Ahmad" />
+          </div>
+          <div class="field">
+            <label for="regPhone">Nomor WhatsApp</label>
+            <input id="regPhone" type="tel" required placeholder="08xxxxxxxxxx" />
+          </div>
+          <div class="field">
+            <label for="regPassword">Buat Password (min. 6 karakter)</label>
+            <div class="pw-wrap">
+              <input id="regPassword" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
+              <button id="toggleRegPwBtn" class="pw-toggle" type="button" aria-label="Tampilkan password">Lihat</button>
+            </div>
+          </div>
+          <button class="btn btn-gold" style="width:100%;" type="submit">Kirim Pendaftaran Shohibul</button>
+          <p class="auth-switch-text">Sudah punya akun? <button id="gotoLoginLink" class="auth-link-btn" type="button">Masuk di Sini</button></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="changePwModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="changePwModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="changePwModalTitle" class="card-title" style="margin:0;">Ubah Password Mandiri</h2>
+        <button id="closeChangePwModalBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+      <p class="card-desc" style="margin-top:8px;">Ganti kata sandi akun Anda (<strong id="cpUsername"></strong>) kapan saja.</p>
+      <form id="changePasswordForm">
+        <div class="field">
+          <label for="cpOld">Password Lama</label>
+          <input id="cpOld" type="password" required />
+        </div>
+        <div class="field">
+          <label id="cpNewLabel" for="cpNew">Password Baru (min. 6 karakter)</label>
+          <input id="cpNew" type="password" minlength="6" required />
+        </div>
+        <div class="field">
+          <label for="cpConfirm">Ulangi Password Baru</label>
+          <input id="cpConfirm" type="password" minlength="6" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Simpan Password Baru</button>
+      </form>
+      <div id="changePwMsg" class="hidden" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="editShohibulModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="editShohibulTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="editShohibulTitle" class="card-title" style="margin:0;">Ubah Data Shohibul</h2>
+        <button id="closeEditShohibulBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+      <form id="editShohibulForm" style="margin-top:12px;">
+        <input id="editShbId" type="hidden" />
+        <div class="field">
+          <label for="editShbName">Nama Lengkap / Shohibul</label>
+          <input id="editShbName" required />
+        </div>
+        <div class="field">
+          <label for="editShbPhone">Nomor WhatsApp</label>
+          <input id="editShbPhone" type="tel" placeholder="08xxxxxxxxxx" />
+        </div>
+        <div class="field">
+          <label for="editShbGroup">Label Kelompok (contoh: Sapi 1)</label>
+          <input id="editShbGroup" placeholder="Sapi 1" />
+        </div>
+        <div class="field">
+          <label for="editShbTarget">Target Tabungan (Rp)</label>
+          <input id="editShbTarget" type="number" min="0" step="100000" />
+        </div>
+        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="editRealModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="editRealTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="editRealTitle" class="card-title" style="margin:0;">Edit Realisasi Dana</h2>
+        <button id="closeEditRealBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+      <form id="editRealForm" style="margin-top:12px;">
+        <input id="editRealId" type="hidden" />
+        <div class="field">
+          <label for="editRealDate">Tanggal</label>
+          <input id="editRealDate" type="date" required />
+        </div>
+        <div class="field">
+          <label for="editRealCat">Kategori Realisasi</label>
+          <select id="editRealCat" required>
+            <option value="sapi_limosin">Setoran Kandang (Sapi Limosin)</option>
+            <option value="sapi_madura">Setoran Kandang (Sapi Madura)</option>
+            <option value="inventaris">Inventaris</option>
+            <option value="operasional">Operasional (Konsumsi/Penyembelihan/Distribusi)</option>
+            <option value="lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editRealDesc">Uraian Pengeluaran</label>
+          <input id="editRealDesc" required />
+        </div>
+        <div class="field">
+          <label for="editRealVendor">Vendor / Penerima</label>
+          <input id="editRealVendor" />
+        </div>
+        <div class="field">
+          <label for="editRealAmount">Nominal (Rp)</label>
+          <input id="editRealAmount" type="number" min="1000" step="1000" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="portal-footer no-print">
+    <div class="footer-inner">
+      <span>© 2026 Majelis Ta'lim dan Dzikir Al Jabbar — RT 05 RW 07 Pondok Kacang Timur</span>
+      <span>Program Tabungan Qurban 1448 H / 2027 M</span>
+    </div>
+  </footer>
+
+  <a class="wa-fab no-print" href="https://wa.me/6281318531247" target="_blank" rel="noopener noreferrer" aria-label="Hubungi Admin via WhatsApp">
+    <img src="assets/logo-whatsapp.png" alt="WhatsApp Admin" class="wa-fab-img" />
+  </a>
+
+  <script src="app.js"></script>
+</body>
+</html>
