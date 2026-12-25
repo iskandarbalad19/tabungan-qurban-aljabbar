@@ -1305,7 +1305,7 @@ async function renderLaporan() {
         <h2 class="section-title">Laporan Tabungan & Realisasi Dana</h2>
         <p class="section-sub">Terbuka untuk publik sebagai wujud transparansi & akuntabilitas Majelis Ta'lim Al Jabbar. Hak ubah data khusus Admin & Master Admin.</p>
       </div>
-      <span class="badge ${isPrivileged ? "badge-verified" : "badge-pending"}">${isPrivileged ? "Mode Kelola (Admin)" : "Publik · Baca Saja"}</span>
+      ${isPrivileged ? `<span class="badge badge-verified">Mode Kelola (Admin)</span>` : ""}
     </div>
 
     <div class="grid-4" style="margin-bottom:22px;">
