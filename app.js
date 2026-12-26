@@ -479,6 +479,17 @@ function scheduleBackgroundPrefetch() {
         .catch(() => {})
         .finally(() => { state._mineFetching = false; });
     }
+    const isAdm = state.user.role === "admin" || state.user.role === "master_admin";
+    if (isAdm && !state.adminQueueCache && !state.adminDataCache && !state._admQueueFetching) {
+      state._admQueueFetching = true;
+      apiPost("admin.queue")
+        .then((qRes) => {
+          state.adminQueueCache = qRes;
+          renderNotifBell();
+        })
+        .catch(() => {})
+        .finally(() => { state._admQueueFetching = false; });
+    }
     if (!state.reportCache && !state._reportsFetching) {
       state._reportsFetching = true;
       ensureReports()
@@ -517,8 +528,34 @@ function buildNotificationsList() {
   const items = [];
   const isShb = state.user.role === "shohibul";
 
+  // 0. Khusus Admin & Master Admin: Pendaftar baru & Setoran menunggu verifikasi
+  const isAdm = state.user.role === "admin" || state.user.role === "master_admin";
+  if (isAdm) {
+    const q = state.adminQueueCache || state.adminDataCache?.q || {};
+    (q.pending_users || []).slice(0, 8).forEach((u) => {
+      items.push({
+        id: `adm_user:${u.user_id}`,
+        type: "pendaftar",
+        title: "Pendaftar Shohibul Qurban Baru",
+        desc: `${u.full_name || "Peserta baru"} · WA: ${u.phone || "-"}`,
+        time: formatWibTimestamp(u.created_at, ""),
+        ts: new Date(u.created_at || 0).getTime() || Date.now()
+      });
+    });
+    (q.pending_deposits || []).slice(0, 10).forEach((d) => {
+      items.push({
+        id: `adm_dep:${d.deposit_id}`,
+        type: "verifikasi",
+        title: "Setoran Baru Perlu Verifikasi",
+        desc: `${d.full_name || "-"} (${d.shohibul_code || "-"}) · ${fmtRp(d.amount)} (${d.payment_method || "-"}${d.destination_bank ? " " + d.destination_bank : ""})`,
+        time: formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date),
+        ts: new Date(d.server_submitted_at || d.client_submitted_at || d.tx_date || 0).getTime() || Date.now()
+      });
+    });
+  }
+
   // 1. Update pembaruan realisasi dana oleh admin / master admin
-  const reals = (state.reportCache?.realizations || state.publicSummaryCache?.realizations || []).slice();
+  const reals = (state.reportCache?.realizations || state.adminDataCache?.realRes?.realizations || state.publicSummaryCache?.realizations || []).slice();
   reals.sort((a, b) => new Date(b.created_at || b.tx_date || 0) - new Date(a.created_at || a.tx_date || 0));
   reals.slice(0, 5).forEach((r) => {
     const id = `real:${r.realization_id || r.created_at || r.description}`;
@@ -564,7 +601,7 @@ function buildNotificationsList() {
   }
 
   items.sort((a, b) => b.ts - a.ts);
-  return items.slice(0, 12);
+  return items.slice(0, isAdm ? 20 : 12);
 }
 
 function renderNotifBell() {
@@ -620,7 +657,10 @@ function renderNotifBell() {
       el("notifBellBtn")?.setAttribute("aria-expanded", "false");
       renderNotifBell();
 
-      if (type === "realisasi") {
+      if (type === "pendaftar" || type === "verifikasi") {
+        state.adminTab = "A";
+        showView("admin");
+      } else if (type === "realisasi") {
         state.realizationOpen = true;
         showView("laporan");
       } else if (type === "validasi") {
@@ -730,7 +770,7 @@ function showView(view) {
 function renderHero() {
   const heroEl = el("heroBanner");
   if (heroEl) {
-    const hideHero = state.activeView === "tabungan-anda" || state.activeView === "laporan";
+    const hideHero = state.activeView === "tabungan-anda" || state.activeView === "laporan" || state.activeView === "admin";
     heroEl.classList.toggle("hidden", hideHero);
     if (hideHero) return;
   }
@@ -2477,11 +2517,48 @@ async function renderAdmin(forceFresh = false) {
     `;
   }
 
+  const admParticipantCount = participants.length;
+  const admTargetAll = Math.max(admParticipantCount * CONFIG.DEFAULT_TARGET_PER_SHOHIBUL, CONFIG.DEFAULT_TARGET_PER_SHOHIBUL);
+  const admCollected = (allRes?.deposits || [])
+    .filter((d) => d && d.status === "verified" && !d.deleted_at)
+    .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+  const admRealized = (realizations || [])
+    .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  const admAmanah = Math.max(admCollected - admRealized, 0);
+  const admShortfall = Math.max(admTargetAll - admCollected, 0);
+  const admPctCollected = Math.min(Math.round((admCollected / admTargetAll) * 1000) / 10, 100);
+  const admPctRealOfCol = admCollected > 0 ? Math.min(Math.round((admRealized / admCollected) * 1000) / 10, 100) : 0;
+  const admPctAmanah = admCollected > 0 ? Math.max(Math.min(Math.round((admAmanah / admCollected) * 1000) / 10, 100), 0) : 0;
+  const admPctShortfall = Math.max(Math.round((100 - admPctCollected) * 10) / 10, 0);
+
   el("viewAdmin").innerHTML = `
     <div class="section-head">
       <div>
         <h2 class="section-title">${isMaster ? "Dashboard Panel Master Admin" : "Dashboard Panel Admin"}</h2>
         <p class="section-sub">Kelola Shohibul Qurban, antrean persetujuan/verifikasi, setoran, realisasi dana, akun admin, dan reset password.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom:18px;">
+      <div class="kpi-box kpi-emerald">
+        <div class="kpi-label">1. Total Tabungan Terkumpul</div>
+        <div class="kpi-val">${fmtRp(admCollected)}</div>
+        <div class="kpi-note">${admPctCollected}% dari target ${fmtRp(admTargetAll)}</div>
+      </div>
+      <div class="kpi-box kpi-warn">
+        <div class="kpi-label">2. Total Realisasi Dana</div>
+        <div class="kpi-val">${fmtRp(admRealized)}</div>
+        <div class="kpi-note">${admPctRealOfCol}% dari dana terkumpul</div>
+      </div>
+      <div class="kpi-box kpi-teal">
+        <div class="kpi-label">3. Saldo Tabungan Amanah</div>
+        <div class="kpi-val">${fmtRp(admAmanah)}</div>
+        <div class="kpi-note">${admPctAmanah}% dari dana terkumpul</div>
+      </div>
+      <div class="kpi-box kpi-gold">
+        <div class="kpi-label">4. Kekurangan Dana</div>
+        <div class="kpi-val">${fmtRp(admShortfall)}</div>
+        <div class="kpi-note">${admPctShortfall}% dari ${admParticipantCount} Shohibul</div>
       </div>
     </div>
 
