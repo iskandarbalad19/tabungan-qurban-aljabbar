@@ -310,7 +310,7 @@ html, body {
 
 .hero-panel {
   background: rgba(2, 44, 34, 0.56);
-  backdrop-filter: blur(8px);
+  /* blur dihapus agar ringan di HP */
   border: 1px solid rgba(212, 175, 55, 0.48);
   border-radius: 20px;
   padding: 22px;
@@ -541,7 +541,7 @@ html, body {
   position: fixed;
   inset: 0;
   background: rgba(2, 44, 34, 0.58);
-  backdrop-filter: blur(3px);
+  /* blur dihapus agar ringan di HP */
   z-index: 80;
   display: grid;
   place-items: center;
@@ -1992,4 +1992,302 @@ html, body {
   .cd-lbl {
     font-size: 10.5px;
   }
+}
+
+
+/* =====================================================================
+   ORGANIC HUMAN-CRAFTED UI/UX POLISH LAYER (Zero Extra JS/Assets)
+   Fokus: hangat, tenang, mudah dibaca, hemat GPU di HP spek menengah
+   ===================================================================== */
+
+:root {
+  --emerald-950: #0c261f;
+  --emerald-900: #123c31;
+  --emerald-800: #164e3e;
+  --emerald-700: #1d6450;
+  --emerald-600: #247b62;
+  --emerald-100: #e2f0ea;
+  --emerald-50: #f2f8f5;
+  --gold-700: #7f5d1e;
+  --gold-600: #9f792c;
+  --gold-500: #c8a24a;
+  --gold-300: #e2cb8b;
+  --gold-200: #f4ebd0;
+  --slate-900: #1c2421;
+  --slate-700: #3d4843;
+  --slate-500: #66726c;
+  --slate-200: #e5e1d6;
+  --slate-100: #f2efe7;
+  --bg: #f7f5ef;
+  --surface: #fffdf9;
+  --danger: #9f2d2d;
+  --danger-bg: #fbf1f0;
+  --warn: #8c5a18;
+  --warn-bg: #fcf6e8;
+  --radius-lg: 16px;
+  --radius-md: 11px;
+  --shadow-card: 0 1px 2px rgba(28, 36, 33, 0.04), 0 6px 18px rgba(28, 36, 33, 0.045);
+  --shadow-hover: 0 2px 6px rgba(28, 36, 33, 0.06), 0 10px 24px rgba(28, 36, 33, 0.08);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--slate-900);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+.portal-nav {
+  background: var(--emerald-900);
+  border-bottom: 1.5px solid var(--gold-500);
+  box-shadow: 0 2px 12px rgba(12, 38, 31, 0.14);
+}
+
+.brand-title {
+  letter-spacing: -0.015em;
+}
+
+.top-link {
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-1px);
+  border-color: #d6cfc0;
+  box-shadow: var(--shadow-hover);
+}
+
+.card-title {
+  color: var(--emerald-950);
+  letter-spacing: -0.01em;
+}
+
+.btn {
+  border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  transition: transform 0.1s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-primary {
+  background: var(--emerald-800);
+  color: #fffdf9;
+  border: 1px solid var(--emerald-800);
+  box-shadow: 0 1px 2px rgba(12, 38, 31, 0.14);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--emerald-700);
+  border-color: var(--emerald-700);
+}
+
+.btn-gold {
+  background: var(--gold-500);
+  color: var(--emerald-950);
+  border: 1px solid #b8913b;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: #cfa953;
+}
+
+.btn-outline {
+  background: var(--surface);
+  border: 1px solid #d8d2c3;
+  color: var(--slate-900);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--slate-100);
+  border-color: #c7bfae;
+}
+
+input, select, textarea {
+  background: #ffffff;
+  border: 1px solid #d8d2c3;
+  border-radius: 10px;
+  color: var(--slate-900);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--emerald-700);
+  box-shadow: 0 0 0 3px rgba(29, 100, 80, 0.16);
+}
+
+.hero-panel-card {
+  background: rgba(12, 38, 31, 0.72);
+  border: 1px solid rgba(244, 235, 208, 0.22);
+}
+
+.data-table thead th {
+  background: var(--slate-100);
+  color: var(--slate-700);
+  border-bottom: 1px solid var(--slate-200);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.data-table tbody td {
+  border-bottom: 1px solid #ece8dd;
+}
+
+.row-amount,
+.num,
+.kpi-value,
+.hero-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.bank-preview-card {
+  background: #faf8f2;
+  border: 1px solid #e2dccd;
+  border-radius: 12px;
+}
+
+.tab-btn {
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--emerald-900);
+  border: 1px solid var(--slate-200);
+  box-shadow: 0 1px 3px rgba(28, 36, 33, 0.06);
+}
+
+.modal-backdrop {
+  background: rgba(12, 38, 31, 0.56);
+}
+
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--slate-200);
+  box-shadow: 0 18px 46px rgba(12, 38, 31, 0.22);
+}
+
+.row-item {
+  border-color: #ece8dd;
+}
+
+.badge {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.badge-verified {
+  background: #e6f2ec;
+  color: #164e3e;
+  border: 1px solid #c5dfd2;
+}
+
+.badge-pending {
+  background: #fcf4df;
+  color: #845916;
+  border: 1px solid #ead8aa;
+}
+
+.badge-rejected {
+  background: #faeeec;
+  color: #8d2a2a;
+  border: 1px solid #eacbc7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .card-interactive, .top-link, .tab-btn, input, select, textarea {
+    transition: none !important;
+  }
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+  }
+  .card, .receipt-box {
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Perbaikan kontras kartu hijau gelap & intro agar tidak tertimpa .card */
+.card.countdown-banner {
+  background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 58%, var(--emerald-800) 100%);
+  border: 1px solid rgba(200, 162, 74, 0.42);
+  color: #fffdf9;
+  box-shadow: 0 4px 16px rgba(12, 38, 31, 0.14);
+}
+
+.card.countdown-banner .countdown-masehi {
+  color: #fffdf9;
+}
+
+.card.countdown-banner .countdown-hijri,
+.card.countdown-banner .countdown-kicker {
+  color: var(--gold-300);
+}
+
+.card.countdown-banner .countdown-box,
+.card.countdown-banner .cd-box {
+  background: rgba(255, 253, 249, 0.09);
+  border: 1px solid rgba(244, 235, 208, 0.22);
+  color: #fffdf9;
+}
+
+.card.countdown-banner .countdown-val,
+.card.countdown-banner .cd-num {
+  color: #fffdf9;
+  font-variant-numeric: tabular-nums;
+}
+
+.card.countdown-banner .countdown-note {
+  color: rgba(255, 253, 249, 0.84);
+}
+
+.card.beranda-closing-card {
+  background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 70%, var(--emerald-800) 100%);
+  border: 1px solid rgba(200, 162, 74, 0.35);
+  color: #fffdf9;
+  box-shadow: 0 4px 16px rgba(12, 38, 31, 0.14);
+}
+
+.card.beranda-closing-card h1,
+.card.beranda-closing-card h2,
+.card.beranda-closing-card h3,
+.card.beranda-closing-card .card-title {
+  color: #fffdf9;
+}
+
+.card.beranda-closing-card p {
+  color: rgba(255, 253, 249, 0.9);
+}
+
+.card.beranda-closing-card .beranda-tagline,
+.card.beranda-closing-card strong {
+  color: var(--gold-300);
+}
+
+.card.beranda-intro-card {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--emerald-50) 100%);
+  border-left: 4px solid var(--emerald-800);
+}
+
+.card.receipt-box {
+  background: #ffffff;
+  border-color: #d8d2c3;
 }
