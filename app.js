@@ -4,8 +4,8 @@ const CONFIG = {
   ORG_NAME: "Majelis Ta'lim dan Dzikir Al Jabbar",
   DEFAULT_TARGET_PER_SHOHIBUL: 4000000,
   BANKS: [
-    { bank: "BSI", logo: "assets/logo-bsi.png", account: "Isi nomor rekening BSI resmi", holder: "Panitia Qurban Al Jabbar" },
-    { bank: "BCA", logo: "assets/logo-bca-biru.png", account: "Isi nomor rekening BCA resmi", holder: "Panitia Qurban Al Jabbar" }
+    { bank: "BSI", logo: "assets/logo-bsi.png", account: "8273278130", holder: "Iskandar Balad" },
+    { bank: "BCA", logo: "assets/logo-bca-biru.png", account: "Isi nomor rekening BCA resmi", holder: "Iskandar Balad" }
   ],
   PACKAGES: [
     {
@@ -34,6 +34,8 @@ const state = {
   activeView: "beranda",
   reportCache: null,
   publicSummaryCache: null,
+  banksCache: null,
+  _banksCacheTs: 0,
   reportGroupFilter: "ALL",
   realizationCatFilter: "ALL",
   adminTab: "A",
@@ -168,6 +170,143 @@ async function apiPost(action, payload = {}) {
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Terjadi kesalahan server.");
   return data;
+}
+
+const BANKS_CACHE_TTL_MS = 5 * 60 * 1000;
+let _banksFetchPromise = null;
+
+function getBankLogo(code, name = "") {
+  const combined = `${code || ""} ${name || ""}`.toUpperCase();
+  if (combined.includes("BSI") || combined.includes("SYARIAH INDONESIA")) return "assets/logo-bsi.png";
+  if (combined.includes("BCA") || combined.includes("CENTRAL ASIA")) return "assets/logo-bca-biru.png";
+  const match = CONFIG.BANKS.find((b) => combined.includes(b.bank.toUpperCase()));
+  return match ? match.logo : "";
+}
+
+function getActiveBanks() {
+  if (Array.isArray(state.banksCache) && state.banksCache.length) return state.banksCache;
+  return CONFIG.BANKS;
+}
+
+function normalizeBankHolder(holder) {
+  const h = String(holder || "").trim();
+  if (!h || /panitia qurban al jabbar/i.test(h)) return "Iskandar Balad";
+  return h;
+}
+
+function renderBankCardsHtml() {
+  return getActiveBanks().map((b) => {
+    const acc = String(b.account || "").trim();
+    const holder = normalizeBankHolder(b.holder);
+    const isPlaceholder = !acc || /isi[ _]rekening/i.test(acc);
+    return `
+      <div class="bank-preview-card" style="display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${(() => {
+              const logoSrc = b.logo || getBankLogo(b.bank, b.name);
+              return logoSrc
+                ? `<span style="display:inline-flex;align-items:center;justify-content:center;background:#ffffff;border:1px solid var(--slate-200,#e2e8f0);border-radius:8px;padding:4px 8px;flex-shrink:0;"><img src="${esc(logoSrc)}" alt="${esc(b.bank)}" style="height:22px;width:auto;max-width:68px;object-fit:contain;display:block;" onerror="this.parentElement.style.display='none'" /></span>`
+                : "";
+            })()}
+            <span class="row-title" style="font-size:13px;font-weight:700;line-height:1;">${esc(b.bank)}</span>
+          </div>
+          ${!isPlaceholder ? `<button type="button" class="btn btn-outline" style="width:auto;min-width:0;padding:4px 10px;font-size:11px;line-height:1.2;border-radius:8px;flex-shrink:0;margin:0;" onclick="window.copyBankAccount(this, '${esc(acc)}')">Salin</button>` : ""}
+        </div>
+        <div style="min-width:0;">
+          <div style="font-size:15px;font-weight:700;color:var(--ink,#0f172a);letter-spacing:0.4px;font-variant-numeric:tabular-nums;white-space:nowrap;">${esc(isPlaceholder ? "Memuat nomor rekening..." : acc)}</div>
+          <div class="row-sub" style="font-size:11px;margin-top:2px;">a.n. ${esc(holder)}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderBankOptionsHtml(selectedVal = "") {
+  const banks = getActiveBanks();
+  return banks.map((b, i) => {
+    const acc = String(b.account || "").trim();
+    const isPlaceholder = !acc || /isi[ _]rekening/i.test(acc);
+    const val = String(b.bank || "").toUpperCase();
+    const isSel = selectedVal ? val === selectedVal.toUpperCase() : i === 0;
+    const holder = normalizeBankHolder(b.holder);
+    const label = isPlaceholder ? `${b.bank} (memuat...)` : `${b.bank} — ${acc} (a.n. ${holder})`;
+    return `<option value="${esc(val)}"${isSel ? " selected" : ""}>${esc(label)}</option>`;
+  }).join("");
+}
+
+function refreshBankUI() {
+  const row = el("bankPreviewRow");
+  if (row) row.innerHTML = renderBankCardsHtml();
+  const sel = el("depBank");
+  if (sel) {
+    const cur = sel.value || "";
+    sel.innerHTML = renderBankOptionsHtml(cur);
+  }
+}
+
+window.copyBankAccount = function (btn, text) {
+  const done = () => {
+    if (!btn) return;
+    const prev = btn.textContent;
+    btn.textContent = "Tersalin";
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = prev; btn.disabled = false; }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => done());
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(ta);
+    done();
+  }
+};
+
+async function ensureBanksLoaded(force = false) {
+  const fresh = state.banksCache && (Date.now() - (state._banksCacheTs || 0) < BANKS_CACHE_TTL_MS);
+  if (fresh && !force) return state.banksCache;
+  if (_banksFetchPromise) return _banksFetchPromise;
+  _banksFetchPromise = (async () => {
+    try {
+      const res = await fetch(`${CONFIG.API_URL}?action=programs`);
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.banks) && data.banks.length) {
+        const mapped = data.banks
+          .filter((b) => String(b.status || "active").toLowerCase() !== "inactive")
+          .map((b) => {
+            const code = String(b.bank_code || b.bank_name || "").trim().toUpperCase();
+            const acc = String(b.account_number || "").trim();
+            const holder = String(b.account_holder || "").trim();
+            const fallback = CONFIG.BANKS.find((f) => f.bank.toUpperCase() === code) || {};
+            return {
+              bank: code || fallback.bank || "BANK",
+              name: String(b.bank_name || code).trim(),
+              logo: getBankLogo(code, b.bank_name),
+              account: acc && !/^ISI_REKENING/i.test(acc) ? acc : (fallback.account || acc),
+              holder: normalizeBankHolder(holder || fallback.holder || "")
+            };
+          })
+          .filter((b) => b.account && !/^ISI_REKENING/i.test(b.account));
+        if (mapped.length) {
+          state.banksCache = mapped;
+          state._banksCacheTs = Date.now();
+          refreshBankUI();
+        }
+      }
+    } catch (_) {
+      // tetap pakai fallback jika jaringan gagal
+    } finally {
+      _banksFetchPromise = null;
+    }
+    return getActiveBanks();
+  })();
+  return _banksFetchPromise;
 }
 
 function setAuthAlert(msg, type = "info") {
@@ -985,22 +1124,13 @@ async function renderTabunganAnda() {
               </select>
             </div>
             <div id="bankWrap" class="hidden">
-              <div class="bank-preview-row">
-                ${CONFIG.BANKS.map((b) => `
-                  <div class="bank-preview-card">
-                    <img src="${esc(b.logo)}" alt="${esc(b.bank)}" class="bank-logo-img" />
-                    <div>
-                      <div class="row-title" style="font-size:12px;">${esc(b.bank)}</div>
-                      <div class="row-sub" style="font-size:11px;">${esc(b.account)}</div>
-                    </div>
-                  </div>
-                `).join("")}
+              <div id="bankPreviewRow" class="bank-preview-row">
+                ${renderBankCardsHtml()}
               </div>
               <div class="field">
                 <label for="depBank">Rekening Tujuan</label>
                 <select id="depBank">
-                  <option value="BSI">BSI — ${esc(CONFIG.BANKS[0].account)}</option>
-                  <option value="BCA">BCA — ${esc(CONFIG.BANKS[1].account)}</option>
+                  ${renderBankOptionsHtml()}
                 </select>
               </div>
               <div class="field">
@@ -1038,8 +1168,10 @@ async function renderTabunganAnda() {
   `;
 
   if (isShohibul) {
+    ensureBanksLoaded();
     el("depMethod").addEventListener("change", (e) => {
       el("bankWrap").classList.toggle("hidden", e.target.value !== "transfer");
+      if (e.target.value === "transfer") ensureBanksLoaded();
     });
     el("depositForm").addEventListener("submit", submitDepositHandler);
   }
@@ -2147,6 +2279,7 @@ function openLoginGate() {
 }
 
 function init() {
+  ensureBanksLoaded();
   el("navLoginBtn").addEventListener("click", () => openAuthModal("shohibul"));
   el("drawerLoginBtn").addEventListener("click", () => { toggleDrawer(false); openAuthModal("shohibul"); });
   el("closeAuthModalBtn")?.addEventListener("click", closeAuthModal);
