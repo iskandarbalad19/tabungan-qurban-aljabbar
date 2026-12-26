@@ -2470,3 +2470,174 @@ input:focus, select:focus, textarea:focus {
     padding-right: 76px;
   }
 }
+
+/* =====================================================================
+   NATURAL HUMAN-CRAFTED FINISH (Mobile + Desktop)
+   GPU-only transitions, crisp bottom nav, mandala banner detail
+   ===================================================================== */
+
+@keyframes softViewEnter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.view-section:not(.hidden),
+#viewBeranda:not(.hidden),
+#viewDaftarProgram:not(.hidden),
+#viewTabunganAnda:not(.hidden),
+#viewLaporan:not(.hidden),
+#viewAdmin:not(.hidden) {
+  animation: softViewEnter 0.13s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  will-change: opacity, transform;
+}
+
+/* Subtle gold mandala corner ornament inside countdown banner */
+.card.countdown-banner {
+  position: relative;
+  overflow: hidden;
+}
+
+.card.countdown-banner::after {
+  content: "";
+  position: absolute;
+  right: -68px;
+  top: -68px;
+  width: 240px;
+  height: 240px;
+  background: url("assets/mandala-islamic.png") center / contain no-repeat;
+  opacity: 0.16;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 74%);
+  mask-image: radial-gradient(circle, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 74%);
+  z-index: 0;
+}
+
+.card.countdown-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Desktop calm rhythm */
+@media (min-width: 821px) {
+  :root {
+    --container: 1120px;
+  }
+  .portal-main {
+    padding-top: 26px;
+    padding-bottom: 44px;
+  }
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* Subtle custom scrollbars for horizontal tables/tabs */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d5cfc0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #bfb7a5;
+}
+
+/* Mobile fixed bottom navigation bar */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  body.auth-locked .mobile-bottom-nav {
+    display: none !important;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    background: #fffdf9;
+    border-top: 1px solid #e5e1d6;
+    box-shadow: 0 -4px 18px rgba(28, 36, 33, 0.06);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav-item {
+    position: relative;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #6b7670;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.14s ease, transform 0.1s ease, background-color 0.14s ease;
+  }
+
+  .bottom-nav-item:active {
+    transform: scale(0.95);
+    background: #f2efe7;
+  }
+
+  .bottom-nav-item.active {
+    color: var(--emerald-900);
+  }
+
+  .bottom-nav-item.active::after {
+    content: "";
+    position: absolute;
+    bottom: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--gold-500);
+  }
+
+  body:not(.auth-locked) {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
+  body:not(.auth-locked) .wa-fab {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .portal-footer {
+    padding-bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-section:not(.hidden),
+  #viewBeranda:not(.hidden),
+  #viewDaftarProgram:not(.hidden),
+  #viewTabunganAnda:not(.hidden),
+  #viewLaporan:not(.hidden),
+  #viewAdmin:not(.hidden) {
+    animation: none !important;
+  }
+}

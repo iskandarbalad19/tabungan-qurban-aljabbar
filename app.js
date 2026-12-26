@@ -38,6 +38,7 @@ const state = {
   _banksCacheTs: 0,
   reportGroupFilter: "ALL",
   realizationCatFilter: "ALL",
+  realizationOpen: false,
   adminTab: "A",
   adminSubTab: "0"
 };
@@ -456,6 +457,51 @@ function scrollToHeaderTop() {
   document.body.scrollTop = 0;
 }
 
+
+let _prefetchTimer = null;
+function scheduleBackgroundPrefetch() {
+  if (!state.token || !state.user) return;
+  clearTimeout(_prefetchTimer);
+  _prefetchTimer = setTimeout(() => {
+    if (!state.token || !state.user) return;
+    const isShb = state.user.role === "shohibul";
+    if (isShb && !state.myDepositsCache && !state._mineFetching) {
+      state._mineFetching = true;
+      apiPost("deposits.mine")
+        .then((res) => {
+          state.myDepositsCache = res;
+          state.balance = res.balance;
+          state._mineCacheTs = Date.now();
+          if (state.activeView === "tabungan-anda") renderTabunganAnda();
+          else renderHero();
+        })
+        .catch(() => {})
+        .finally(() => { state._mineFetching = false; });
+    }
+    if (!state.reportCache && !state._reportsFetching) {
+      state._reportsFetching = true;
+      ensureReports()
+        .then(() => {
+          state._reportCacheTs = Date.now();
+          if (state.activeView === "laporan") renderLaporan();
+        })
+        .catch(() => {})
+        .finally(() => { state._reportsFetching = false; });
+    }
+  }, 350);
+}
+
+function syncBottomNavRole() {
+  document.body.classList.toggle("auth-locked", !state.user);
+  const btn = el("bottomNavActionBtn");
+  const lbl = el("bottomNavActionLabel");
+  if (!btn || !lbl) return;
+  const isAdm = state.user && (state.user.role === "admin" || state.user.role === "master_admin");
+  btn.dataset.view = isAdm ? "admin" : "tabungan-anda";
+  lbl.textContent = isAdm ? "Panel" : "Tabungan";
+  btn.classList.toggle("active", state.activeView === btn.dataset.view);
+}
+
 function showView(view) {
   state.activeView = view;
   const map = {
@@ -480,8 +526,13 @@ function showView(view) {
   document.querySelectorAll(".nav-item").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === view);
   });
+  document.querySelectorAll(".bottom-nav-item[data-view]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === view);
+  });
   document.querySelector(".nav-dropdown")?.classList.remove("open");
   toggleDrawer(false);
+  syncBottomNavRole();
+  scheduleBackgroundPrefetch();
   renderHero();
   renderActiveView();
   scrollToHeaderTop();
@@ -489,6 +540,12 @@ function showView(view) {
 }
 
 function renderHero() {
+  const heroEl = el("heroBanner");
+  if (heroEl) {
+    const hideHero = state.activeView === "tabungan-anda" || state.activeView === "laporan";
+    heroEl.classList.toggle("hidden", hideHero);
+    if (hideHero) return;
+  }
   const s = state.reportCache?.summary || state.publicSummaryCache?.summary;
   const bal = state.balance || { verified_balance: 0, target_amount: 0, remaining_amount: 0, progress_pct: 0 };
   const isShohibul = state.user?.role === "shohibul";
@@ -1131,11 +1188,13 @@ async function renderTabunganAnda() {
   const pctRem = Math.max(Math.round((100 - pctPaid) * 10) / 10, 0);
   const isShohibul = state.user.role === "shohibul";
 
+  const seqMap = computeDepositSeqMap(data.deposits);
   const historyRows = data.deposits.map((d) => {
     const badgeClass = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
     const canDeletePending = isShohibul && ["pending", "menunggu_pembayaran"].includes(d.status);
+    const seqNum = seqMap.get(d.deposit_id) || 1;
     const btn = d.status === "verified"
-      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openReceipt('${esc(d.deposit_id)}')">Unduh Kwitansi</button>`
+      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openReceipt('${esc(d.deposit_id)}', ${seqNum})">Unduh Kwitansi</button>`
       : canDeletePending
         ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteMyPending('${esc(d.deposit_id)}')">Hapus</button>`
         : "—";
@@ -1191,6 +1250,7 @@ async function renderTabunganAnda() {
               <select id="depMethod" required>
                 <option value="cash">Tunai (diserahkan ke panitia)</option>
                 <option value="transfer">Transfer Bank (BSI / BCA)</option>
+                <!-- Aktifkan saat assets/qris.png & Code.gs sudah di-deploy: <option value="qris">QRIS Statis (Scan &amp; Upload Bukti)</option> -->
               </select>
             </div>
             <div id="bankWrap" class="hidden">
@@ -1203,8 +1263,30 @@ async function renderTabunganAnda() {
                   ${renderBankOptionsHtml()}
                 </select>
               </div>
+            </div>
+            <div id="qrisWrap" class="hidden" style="margin-bottom:12px;">
+              <div style="background:#faf8f2;border:1px solid #e2dccd;border-radius:14px;padding:14px;text-align:center;">
+                <div style="font-size:13px;font-weight:700;color:var(--emerald-900,#123c31);margin-bottom:2px;">QRIS Resmi Tabungan Qurban</div>
+                <div class="row-sub" style="font-size:11.5px;margin-bottom:10px;">Majelis Ta'lim Al Jabbar · a.n. Iskandar Balad</div>
+                <div style="display:inline-block;background:#ffffff;border:1px solid #e5e1d6;border-radius:12px;padding:10px;max-width:260px;width:100%;">
+                  <img id="qrisImg" src="assets/qris.png" alt="QRIS Tabungan Qurban Al Jabbar" style="width:100%;height:auto;display:block;border-radius:6px;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+                  <div style="display:none;padding:24px 12px;font-size:12px;color:#66726c;line-height:1.5;">
+                    Gambar QRIS belum tersedia.<br />Silakan simpan file resmi sebagai <code>assets/qris.png</code>.
+                  </div>
+                </div>
+                <div style="margin-top:10px;">
+                  <a href="assets/qris.png" download="qris-tabungan-qurban-aljabbar.png" class="btn btn-outline btn-sm" style="width:auto;display:inline-flex;align-items:center;text-decoration:none;">Unduh Gambar QRIS</a>
+                </div>
+                <div class="row-sub" style="font-size:11.5px;text-align:left;margin-top:10px;line-height:1.55;">
+                  1. Buka aplikasi m-banking / e-wallet, pilih <strong>Scan QRIS</strong>.<br />
+                  2. Masukkan nominal setoran Anda, lalu selesaikan pembayaran.<br />
+                  3. Screenshot &amp; unggah bukti bayar di kolom bawah.
+                </div>
+              </div>
+            </div>
+            <div id="proofWrap" class="hidden">
               <div class="field">
-                <label for="depProof">Bukti Transfer (JPG/PNG)</label>
+                <label for="depProof">Bukti Pembayaran (JPG/PNG)</label>
                 <input id="depProof" type="file" accept="image/jpeg,image/png" />
               </div>
             </div>
@@ -1238,10 +1320,14 @@ async function renderTabunganAnda() {
   `;
 
   if (isShohibul) {
-    ensureBanksLoaded();
+    syncBottomNavRole();
+  ensureBanksLoaded();
     el("depMethod").addEventListener("change", (e) => {
-      el("bankWrap").classList.toggle("hidden", e.target.value !== "transfer");
-      if (e.target.value === "transfer") ensureBanksLoaded();
+      const m = e.target.value;
+      el("bankWrap").classList.toggle("hidden", m !== "transfer");
+      el("qrisWrap").classList.toggle("hidden", m !== "qris");
+      el("proofWrap").classList.toggle("hidden", m !== "transfer" && m !== "qris");
+      if (m === "transfer") ensureBanksLoaded();
     });
     el("depositForm").addEventListener("submit", submitDepositHandler);
   }
@@ -1265,15 +1351,15 @@ async function submitDepositHandler(e) {
   const payload = {
     payment_method: method,
     amount,
-    destination_bank: method === "transfer" ? el("depBank").value : "",
+    destination_bank: method === "transfer" ? el("depBank").value : (method === "qris" ? "QRIS" : ""),
     notes: el("depNotes").value.trim(),
     client_submitted_at: new Date().toISOString(),
     idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
   };
   try {
-    if (method === "transfer") {
+    if (method === "transfer" || method === "qris") {
       const file = el("depProof").files[0];
-      if (!file) throw new Error("Bukti transfer JPG/PNG wajib dipilih.");
+      if (!file) throw new Error("Bukti pembayaran JPG/PNG wajib dipilih.");
       payload.proof_mime = file.type;
       payload.proof_base64 = await readFileAsBase64(file);
     }
@@ -1286,6 +1372,8 @@ async function submitDepositHandler(e) {
     msg.classList.remove("hidden");
     e.target.reset();
     el("bankWrap").classList.add("hidden");
+    el("qrisWrap")?.classList.add("hidden");
+    el("proofWrap")?.classList.add("hidden");
   } catch (err) {
     msg.className = "alert alert-err";
     msg.textContent = err.message;
@@ -1293,14 +1381,15 @@ async function submitDepositHandler(e) {
   }
 }
 
-async function openReceiptInto(depositId, areaId) {
+async function openReceiptInto(depositId, areaId, seqNum = 1) {
   const area = el(areaId);
   if (!area) return;
   try {
     const res = await apiPost("receipts.get", { deposit_id: depositId });
     const r = res.receipt;
+    const receiptFileName = buildReceiptFilename(r, seqNum);
     area.innerHTML = `
-      <div class="card receipt-box">
+      <div class="card receipt-box" data-filename="${esc(receiptFileName)}">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
           <img src="assets/logo-aljabbar.png" alt="Logo Al Jabbar" class="receipt-logo-img" />
           <div>
@@ -1338,12 +1427,57 @@ async function openReceiptInto(depositId, areaId) {
   }
 }
 
-window.openReceipt = (depositId) => openReceiptInto(depositId, "receiptArea");
-window.openAdminReceipt = (depositId) => openReceiptInto(depositId, "adminReceiptArea");
+window.openReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "receiptArea", seqNum);
+window.openAdminReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "adminReceiptArea", seqNum);
+
+function computeDepositSeqMap(deposits) {
+  const sorted = (deposits || [])
+    .filter((d) => d && d.status === "verified" && !d.deleted_at)
+    .slice()
+    .sort((a, b) => {
+      const ta = new Date(a.verified_at || a.server_submitted_at || a.client_submitted_at || a.tx_date || 0).getTime() || 0;
+      const tb = new Date(b.verified_at || b.server_submitted_at || b.client_submitted_at || b.tx_date || 0).getTime() || 0;
+      if (ta !== tb) return ta - tb;
+      return String(a.deposit_id || "").localeCompare(String(b.deposit_id || ""), "id", { numeric: true });
+    });
+  const map = new Map();
+  sorted.forEach((d, idx) => map.set(d.deposit_id, idx + 1));
+  return map;
+}
+
+function buildReceiptFilename(r, seqNum = 1) {
+  let dateStr = "";
+  const rawDate = r && r.issued_at ? new Date(r.issued_at) : new Date();
+  const d = Number.isNaN(rawDate.getTime()) ? new Date() : rawDate;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === "year")?.value || "2026";
+  const m = parts.find((p) => p.type === "month")?.value || "01";
+  const day = parts.find((p) => p.type === "day")?.value || "01";
+  dateStr = `${y}-${m}-${day}`;
+
+  const safeName = String((r && r.full_name) || "shohibul")
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, "")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "") || "shohibul";
+
+  const seq = Number(seqNum) > 0 ? Math.floor(Number(seqNum)) : 1;
+  return `${seq}_${dateStr}_${safeName}_qurbanaljabbar1448`;
+}
 
 window.printReceiptOnly = (areaId) => {
   const box = el(areaId)?.querySelector(".receipt-box");
   if (!box) { window.print(); return; }
+  const prevTitle = document.title;
+  const targetTitle = box.dataset.filename || "";
+  if (targetTitle) document.title = targetTitle;
+
   let mount = el("printReceiptMount");
   if (mount) mount.remove();
   mount = document.createElement("div");
@@ -1351,13 +1485,19 @@ window.printReceiptOnly = (areaId) => {
   mount.appendChild(box.cloneNode(true));
   document.body.appendChild(mount);
   document.body.classList.add("printing-receipt");
+
+  let cleaned = false;
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
     document.body.classList.remove("printing-receipt");
     el("printReceiptMount")?.remove();
+    document.title = prevTitle;
     window.removeEventListener("afterprint", cleanup);
   };
   window.addEventListener("afterprint", cleanup);
   window.print();
+  setTimeout(cleanup, 1500);
 };
 
 function buildRadialCard(opts) {
@@ -1400,7 +1540,7 @@ function buildRadialCard(opts) {
 async function renderLaporan() {
   let data = state.user ? state.reportCache : state.publicSummaryCache;
   const lapTs = state.user ? (state._reportCacheTs || 0) : (state._pubCacheTs || 0);
-  const lapStale = Date.now() - lapTs > 45000;
+  const lapStale = Date.now() - lapTs > 120000;
   try {
     if (!data) {
       el("viewLaporan").innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">Memuat laporan transparansi...</p></div>`;
@@ -1492,9 +1632,18 @@ async function renderLaporan() {
     `;
   }).join("");
 
+  const formatShortDateId = (val) => {
+    const raw = String(val || "").trim();
+    if (!raw) return "—";
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+  };
+  const filteredRealTotal = filteredReals.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+
   const realRows = filteredReals.map((r) => `
     <tr>
-      <td>${esc(r.tx_date || "—")}<div class="row-sub">Diunggah: ${esc(formatWibTimestamp(r.created_at, r.tx_date))}</div></td>
+      <td>${esc(formatShortDateId(r.tx_date))}<div class="row-sub">Diunggah: ${esc(formatWibTimestamp(r.created_at, r.tx_date))}</div></td>
       <td><strong>${esc(r.description)}</strong><div class="row-sub">${esc(r.vendor_name || "—")}</div></td>
       <td>${esc(realCats[r.category] || r.category)}</td>
       <td class="num">${fmtRp(r.amount)}</td>
@@ -1584,23 +1733,35 @@ async function renderLaporan() {
       </div>
     </div>
 
-    <div class="card">
-      <div class="section-head" style="margin-bottom:12px;">
-        <h3 class="card-title" style="margin:0;">Realisasi Dana Tabungan Qurban</h3>
-        <select id="filterRealCat" class="filter-select">
-          <option value="ALL">Kategori: Semua</option>
-          <option value="sapi_madura" ${state.realizationCatFilter === "sapi_madura" ? "selected" : ""}>Setoran Kandang (Sapi Madura)</option>
-          <option value="sapi_limosin" ${state.realizationCatFilter === "sapi_limosin" ? "selected" : ""}>Setoran Kandang (Sapi Limosin)</option>
-          <option value="inventaris" ${state.realizationCatFilter === "inventaris" ? "selected" : ""}>Inventaris</option>
-          <option value="operasional" ${state.realizationCatFilter === "operasional" ? "selected" : ""}>Operasional</option>
-          <option value="lainnya" ${state.realizationCatFilter === "lainnya" ? "selected" : ""}>Lainnya</option>
-        </select>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>Tanggal</th><th>Uraian / Mitra</th><th>Kategori</th><th style="text-align:right;">Nominal</th></tr></thead>
-          <tbody>${realRows || '<tr><td colspan="4" class="row-sub">Belum ada data realisasi pada kategori ini.</td></tr>'}</tbody>
-        </table>
+    <div class="card" style="padding:0;overflow:hidden;">
+      <button type="button" id="toggleRealDropdownBtn" aria-expanded="${state.realizationOpen ? "true" : "false"}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border:0;background:transparent;cursor:pointer;text-align:left;font-family:inherit;color:inherit;">
+        <div style="min-width:0;">
+          <h3 class="card-title" style="margin:0;font-size:16px;">Realisasi Dana Tabungan Qurban</h3>
+          <div class="row-sub" style="margin-top:3px;font-size:12.5px;">${filteredReals.length} transaksi · <strong style="color:var(--emerald-900);">${fmtRp(filteredRealTotal)}</strong></div>
+        </div>
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 12px;border-radius:999px;background:var(--slate-100);border:1px solid var(--slate-200);font-size:12px;font-weight:600;color:var(--emerald-900);">
+          <span>${state.realizationOpen ? "Tutup" : "Lihat Rincian"}</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.16s ease;transform:rotate(${state.realizationOpen ? "180deg" : "0deg"});" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div id="realDropdownBody" class="${state.realizationOpen ? "" : "hidden"}" style="padding:0 20px 20px;border-top:1px solid var(--slate-200);">
+        <div class="section-head" style="margin:14px 0 12px;">
+          <span class="row-sub" style="font-size:12.5px;">Filter berdasarkan kategori realisasi</span>
+          <select id="filterRealCat" class="filter-select">
+            <option value="ALL">Kategori: Semua</option>
+            <option value="sapi_madura" ${state.realizationCatFilter === "sapi_madura" ? "selected" : ""}>Setoran Kandang (Sapi Madura)</option>
+            <option value="sapi_limosin" ${state.realizationCatFilter === "sapi_limosin" ? "selected" : ""}>Setoran Kandang (Sapi Limosin)</option>
+            <option value="inventaris" ${state.realizationCatFilter === "inventaris" ? "selected" : ""}>Inventaris</option>
+            <option value="operasional" ${state.realizationCatFilter === "operasional" ? "selected" : ""}>Operasional</option>
+            <option value="lainnya" ${state.realizationCatFilter === "lainnya" ? "selected" : ""}>Lainnya</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Tanggal</th><th>Uraian / Mitra</th><th>Kategori</th><th style="text-align:right;">Nominal</th></tr></thead>
+            <tbody>${realRows || '<tr><td colspan="4" class="row-sub">Belum ada data realisasi pada kategori ini.</td></tr>'}</tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -1622,8 +1783,13 @@ async function renderLaporan() {
     </div>`}
   `;
 
+  el("toggleRealDropdownBtn")?.addEventListener("click", () => {
+    state.realizationOpen = !state.realizationOpen;
+    renderLaporan();
+  });
   el("filterRealCat")?.addEventListener("change", (e) => {
     state.realizationCatFilter = e.target.value;
+    state.realizationOpen = true;
     renderLaporan();
   });
   el("filterGroup")?.addEventListener("change", (e) => {
@@ -1697,7 +1863,7 @@ async function renderAdmin(forceFresh = false) {
     ]);
     cached = { q, p, allRes, realRes, ts: Date.now() };
     state.adminDataCache = cached;
-  } else if (Date.now() - cached.ts > 30000 && !state._adminFetching) {
+  } else if (Date.now() - cached.ts > 120000 && !state._adminFetching) {
     state._adminFetching = true;
     Promise.all([
       apiPost("admin.queue"),
@@ -1758,7 +1924,7 @@ async function renderAdmin(forceFresh = false) {
   // --- A.2: Antrean Verifikasi Setoran ---
   const depRows = q.pending_deposits.map((d) => {
     const hasProof = String(d.proof_file_id || "").trim().length >= 10;
-    const isTransfer = String(d.payment_method || "").toLowerCase() === "transfer";
+    const isTransfer = ["transfer", "qris"].includes(String(d.payment_method || "").toLowerCase());
     const metaInfo = `${d.full_name || ""} (${d.shohibul_code || ""}) · ${d.deposit_id || ""} · ${fmtRp(d.amount)}`;
     return `
     <div class="row-item">
@@ -1838,10 +2004,12 @@ async function renderAdmin(forceFresh = false) {
   );
 
   const groupedDepHtml = groupedList.map((g) => {
+    const gSeqMap = computeDepositSeqMap(g.deposits);
     const rows = g.deposits.map((d) => {
       const bc = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
+      const seqNum = gSeqMap.get(d.deposit_id) || 1;
       const printBtn = d.status === "verified"
-        ? `<button class="btn btn-outline btn-sm" type="button" onclick="openAdminReceipt('${esc(d.deposit_id)}')">Cetak Kwitansi</button>`
+        ? `<button class="btn btn-outline btn-sm" type="button" onclick="openAdminReceipt('${esc(d.deposit_id)}', ${seqNum})">Cetak Kwitansi</button>`
         : "";
       return `
         <tr>
@@ -2354,6 +2522,7 @@ async function handleLogout() {
 function openLoginGate() {
   openAuthModal("shohibul");
   el("authModal").classList.add("auth-gate-mode");
+  syncBottomNavRole();
 }
 
 function init() {
@@ -2375,6 +2544,7 @@ function init() {
   });
 
   el("menuBtn").addEventListener("click", () => toggleDrawer(true));
+  el("bottomNavMenuBtn")?.addEventListener("click", () => toggleDrawer(true));
   el("closeDrawerBtn").addEventListener("click", () => toggleDrawer(false));
   el("drawerBackdrop").addEventListener("click", () => toggleDrawer(false));
 
