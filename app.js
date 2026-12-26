@@ -1685,7 +1685,7 @@ async function renderLaporan() {
     <div class="card">
       <div class="section-head" style="margin-bottom:6px;flex-wrap:wrap;gap:8px;">
         <div>
-          <h3 class="card-title" style="margin:0;">Grafik Radial Transparansi Dana Qurban</h3>
+          <h3 class="card-title" style="margin:0;">Persentase Dana Tabungan Qurban</h3>
           <p class="row-sub" style="margin:4px 0 0;">Basis akumulasi target: <strong>${participantCount} Shohibul</strong> × ${fmtRp(CONFIG.DEFAULT_TARGET_PER_SHOHIBUL)} = <strong>${fmtRp(totalTargetAll)}</strong></p>
         </div>
       </div>
