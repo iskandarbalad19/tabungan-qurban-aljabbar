@@ -245,6 +245,76 @@ function refreshBankUI() {
   }
 }
 
+
+const _proofCache = new Map();
+
+function closeProofModal() {
+  const m = el("proofPreviewModal");
+  if (m) m.classList.add("hidden");
+}
+
+function ensureProofModalEl() {
+  let m = el("proofPreviewModal");
+  if (m) return m;
+  m = document.createElement("div");
+  m.id = "proofPreviewModal";
+  m.className = "modal-backdrop hidden";
+  m.style.zIndex = "1200";
+  m.innerHTML = `
+    <div class="modal-card" style="max-width:560px;width:92%;max-height:90vh;display:flex;flex-direction:column;gap:10px;padding:16px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <h3 class="card-title" style="margin:0;font-size:16px;">Bukti Transfer Setoran</h3>
+          <div id="proofPreviewMeta" class="row-sub" style="margin-top:2px;font-size:12px;"></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="closeProofModalBtn" style="width:auto;flex-shrink:0;">Tutup</button>
+      </div>
+      <div id="proofPreviewBody" style="overflow:auto;min-height:140px;max-height:68vh;display:flex;align-items:center;justify-content:center;background:var(--slate-100,#f1f5f9);border:1px solid var(--slate-200,#e2e8f0);border-radius:10px;padding:8px;">
+      </div>
+    </div>
+  `;
+  m.addEventListener("click", (e) => {
+    if (e.target === m) closeProofModal();
+  });
+  document.body.appendChild(m);
+  el("closeProofModalBtn").addEventListener("click", closeProofModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeProofModal();
+  });
+  return m;
+}
+
+window.viewProofModal = async function (fileId, metaText = "") {
+  if (!state.token) {
+    alert("Sesi berakhir. Silakan login kembali.");
+    return;
+  }
+  const m = ensureProofModalEl();
+  el("proofPreviewMeta").textContent = metaText || "";
+  const body = el("proofPreviewBody");
+  body.innerHTML = `<div class="row-sub" style="padding:28px 12px;">Memuat bukti transfer...</div>`;
+  m.classList.remove("hidden");
+
+  try {
+    let entry = _proofCache.get(fileId);
+    if (!entry) {
+      const url = `${CONFIG.API_URL}?action=proof&token=${encodeURIComponent(state.token)}&file_id=${encodeURIComponent(fileId)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Gagal memuat bukti transfer.");
+      const safeMime = data.mimeType === "image/png" ? "image/png" : "image/jpeg";
+      entry = {
+        dataUrl: `data:${safeMime};base64,${data.base64}`,
+        name: String(data.name || "bukti-transfer")
+      };
+      _proofCache.set(fileId, entry);
+    }
+    body.innerHTML = `<img src="${entry.dataUrl}" alt="${esc(entry.name)}" style="max-width:100%;max-height:64vh;height:auto;border-radius:8px;display:block;object-fit:contain;" />`;
+  } catch (err) {
+    body.innerHTML = `<div class="alert alert-danger" style="margin:12px;">${esc(err.message || "Gagal memuat bukti transfer.")}</div>`;
+  }
+};
+
 window.copyBankAccount = function (btn, text) {
   const done = () => {
     if (!btn) return;
@@ -1686,12 +1756,18 @@ async function renderAdmin(forceFresh = false) {
   `).join("");
 
   // --- A.2: Antrean Verifikasi Setoran ---
-  const depRows = q.pending_deposits.map((d) => `
+  const depRows = q.pending_deposits.map((d) => {
+    const hasProof = String(d.proof_file_id || "").trim().length >= 10;
+    const isTransfer = String(d.payment_method || "").toLowerCase() === "transfer";
+    const metaInfo = `${d.full_name || ""} (${d.shohibul_code || ""}) · ${d.deposit_id || ""} · ${fmtRp(d.amount)}`;
+    return `
     <div class="row-item">
       <div class="row-main">
         <div class="row-title">${esc(d.full_name)} (${esc(d.shohibul_code)})</div>
         <div class="row-sub">${esc(d.deposit_id)} · ${esc(d.payment_method)} ${esc(d.destination_bank || "")} · Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>
-        <div class="actions-inline">
+        ${d.notes ? `<div class="row-sub" style="margin-top:2px;">Catatan: ${esc(d.notes)}</div>` : ""}
+        <div class="actions-inline" style="flex-wrap:wrap;margin-top:8px;">
+          ${hasProof ? `<button class="btn btn-outline btn-sm" type="button" style="border-color:var(--emerald-600,#059669);color:var(--emerald-700,#047857);" onclick="window.viewProofModal('${esc(d.proof_file_id)}', '${esc(metaInfo)}')">Lihat Bukti</button>` : (isTransfer ? `<span class="row-sub" style="font-size:11px;color:#b45309;align-self:center;">Tanpa file bukti</span>` : `<span class="row-sub" style="font-size:11px;align-self:center;">Setoran tunai</span>`)}
           <button class="btn btn-primary btn-sm" type="button" onclick="approveDep('${esc(d.deposit_id)}')">Terima</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="rejectDep('${esc(d.deposit_id)}')">Tolak</button>
           <button class="btn btn-danger btn-sm" type="button" onclick="deletePending('${esc(d.deposit_id)}')">Hapus</button>
@@ -1699,7 +1775,8 @@ async function renderAdmin(forceFresh = false) {
       </div>
       <div class="row-amount">${fmtRp(d.amount)}</div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   // --- A.3: Input Setoran atas Nama Shohibul ---
   const optParticipants = participants.map((x) => `<option value="${esc(x.shohibul_id)}">${esc(x.shohibul_code)} — ${esc(x.full_name)}</option>`).join("");
@@ -2267,6 +2344,7 @@ async function handleLogout() {
   state.adminDataCache = null;
   state._reportCacheTs = 0;
   state._pubCacheTs = 0;
+  _proofCache.clear();
   syncNavState();
   toggleDrawer(false);
   showView("beranda");
