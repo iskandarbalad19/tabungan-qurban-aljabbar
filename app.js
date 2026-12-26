@@ -734,6 +734,65 @@ function renderHero() {
     heroEl.classList.toggle("hidden", hideHero);
     if (hideHero) return;
   }
+  if (state.activeView === "daftar-program") {
+    el("heroContent").innerHTML = `
+      <div style="grid-column:1/-1;max-width:960px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div class="hero-pill">PANDUAN NIAT BERQURBAN</div>
+          <h1 class="hero-title" style="font-size:clamp(22px,3.2vw,30px);margin:8px 0 6px;">Meluruskan Niat &amp; Keikhlasan Ibadah Qurban</h1>
+          <p class="hero-desc" style="max-width:740px;margin:0;font-size:13.5px;line-height:1.6;">
+            Niat berqurban dihadirkan di dalam hati semata-mata karena Allah Ta'ala. Berikut rujukan shahih Al-Qur'an dan Hadits sebagai pegangan kita sebelum menabung dan mendaftar qurban:
+          </p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">QS. AL-KAUTSAR [108]: 1–2</div>
+            <div dir="rtl" lang="ar" style="font-size:20px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
+              إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ ۝ فَصَلِّ لِرَبِّكَ وَانْحَرْ
+            </div>
+            <div style="font-size:12px;font-style:italic;color:rgba(244,235,208,0.92);margin-bottom:5px;">
+              Innā a‘ṭainākal-kauṡar. Faṣalli lirabbika wanḥar.
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:rgba(255,253,249,0.88);">
+              “Sungguh, Kami telah memberimu (Muhammad) nikmat yang banyak. Maka laksanakanlah salat karena Tuhanmu, dan berkurbanlah.”
+            </div>
+          </div>
+
+          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">QS. AL-AN‘ĀM [6]: 162</div>
+            <div dir="rtl" lang="ar" style="font-size:19px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
+              قُلْ إِنَّ صَلَاتِي وَنُسُكِي وَمَحْيَايَ وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ
+            </div>
+            <div style="font-size:12px;font-style:italic;color:rgba(244,235,208,0.92);margin-bottom:5px;">
+              Qul inna ṣalātī wa nusukī wa maḥyāya wa mamātī lillāhi rabbil-‘ālamīn.
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:rgba(255,253,249,0.88);">
+              “Katakanlah (Muhammad), ‘Sesungguhnya salatku, ibadahku (kurbanku), hidupku, dan matiku hanyalah untuk Allah, Tuhan seluruh alam.’”
+            </div>
+          </div>
+
+          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">HR. BUKHARI NO. 1 &amp; MUSLIM NO. 1907</div>
+            <div dir="rtl" lang="ar" style="font-size:19px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
+              إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى
+            </div>
+            <div style="font-size:12px;font-style:italic;color:rgba(244,235,208,0.92);margin-bottom:5px;">
+              Innamal-a‘mālu bin-niyyāt, wa innamā likullimri’im mā nawā.
+            </div>
+            <div style="font-size:12px;line-height:1.55;color:rgba(255,253,249,0.88);">
+              “Sesungguhnya setiap amalan bergantung pada niatnya, dan setiap orang akan mendapatkan apa yang ia niatkan.”
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size:12px;line-height:1.55;color:rgba(244,235,208,0.9);border-top:1px solid rgba(244,235,208,0.2);padding-top:10px;">
+          <strong>Catatan Sunnah:</strong> Niat cukup dihadirkan di dalam hati karena Allah Ta’ala tanpa lafazh khusus yang wajib diucapkan keras. Saat penyembelihan, disunnahkan membaca <em>Bismillāh, Allāhu Akbar</em> (HR. Bukhari &amp; Muslim) dan dapat ditambahkan doa penerimaan: <em>Allāhumma taqabbal minnā</em> (HR. Muslim no. 1967).
+        </div>
+      </div>
+    `;
+    return;
+  }
   const s = state.reportCache?.summary || state.publicSummaryCache?.summary;
   const bal = state.balance || { verified_balance: 0, target_amount: 0, remaining_amount: 0, progress_pct: 0 };
   const isShohibul = state.user?.role === "shohibul";
