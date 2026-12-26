@@ -59,6 +59,22 @@
             <button id="navLogoutBtn" class="profile-item profile-item-danger" type="button" role="menuitem">Keluar</button>
           </div>
         </div>
+        <div id="notifWrap" class="notif-wrap hidden">
+          <button id="notifBellBtn" class="notif-bell-btn" type="button" aria-label="Notifikasi" aria-expanded="false" aria-haspopup="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
+          </button>
+          <div id="notifDropdown" class="notif-dropdown hidden" role="menu">
+            <div class="notif-head">
+              <strong>Notifikasi</strong>
+              <button id="notifMarkReadBtn" class="notif-mark-read" type="button">Tandai dibaca</button>
+            </div>
+            <div id="notifList" class="notif-list"></div>
+          </div>
+        </div>
         <button id="navLoginBtn" class="btn btn-gold-solid btn-nav" type="button">Masuk</button>
         <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="Buka menu">☰</button>
       </div>

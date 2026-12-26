@@ -472,6 +472,7 @@ function scheduleBackgroundPrefetch() {
           state.myDepositsCache = res;
           state.balance = res.balance;
           state._mineCacheTs = Date.now();
+          renderNotifBell();
           if (state.activeView === "tabungan-anda") renderTabunganAnda();
           else renderHero();
         })
@@ -483,12 +484,198 @@ function scheduleBackgroundPrefetch() {
       ensureReports()
         .then(() => {
           state._reportCacheTs = Date.now();
+          renderNotifBell();
           if (state.activeView === "laporan") renderLaporan();
         })
         .catch(() => {})
         .finally(() => { state._reportsFetching = false; });
     }
   }, 350);
+}
+
+
+// --- Notifikasi Lonceng (Realisasi · Setoran Tervalidasi · Kwitansi Terbit) ---
+const NOTIF_SEEN_KEY = "tq_notif_seen_v1";
+
+function getSeenNotifSet() {
+  try {
+    const raw = localStorage.getItem(NOTIF_SEEN_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function saveSeenNotifSet(set) {
+  try {
+    localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  } catch (_) {}
+}
+
+function buildNotificationsList() {
+  if (!state.user) return [];
+  const items = [];
+  const isShb = state.user.role === "shohibul";
+
+  // 1. Update pembaruan realisasi dana oleh admin / master admin
+  const reals = (state.reportCache?.realizations || state.publicSummaryCache?.realizations || []).slice();
+  reals.sort((a, b) => new Date(b.created_at || b.tx_date || 0) - new Date(a.created_at || a.tx_date || 0));
+  reals.slice(0, 5).forEach((r) => {
+    const id = `real:${r.realization_id || r.created_at || r.description}`;
+    items.push({
+      id,
+      type: "realisasi",
+      title: "Pembaruan Realisasi Dana",
+      desc: `${r.description || "Realisasi baru"} — ${fmtRp(r.amount)}`,
+      time: formatWibTimestamp(r.created_at, r.tx_date),
+      ts: new Date(r.created_at || r.tx_date || 0).getTime() || 0
+    });
+  });
+
+  // 2 & 3. Setoran Tabungan tervalidasi & Kwitansi sudah terbit (khusus Shohibul)
+  if (isShb && state.myDepositsCache && Array.isArray(state.myDepositsCache.deposits)) {
+    const verifiedDeps = state.myDepositsCache.deposits.filter((d) => d.status === "verified" && !d.deleted_at);
+    const seqMap = computeDepositSeqMap(state.myDepositsCache.deposits);
+    verifiedDeps.slice().sort((a, b) => new Date(b.verified_at || b.server_submitted_at || b.tx_date || 0) - new Date(a.verified_at || a.server_submitted_at || a.tx_date || 0)).slice(0, 5).forEach((d) => {
+      const tsVal = new Date(d.verified_at || d.server_submitted_at || d.tx_date || 0).getTime() || 0;
+      const timeTxt = formatWibTimestamp(d.verified_at || d.server_submitted_at, d.tx_date);
+      const seq = seqMap.get(d.deposit_id) || 1;
+      items.push({
+        id: `dep_ok:${d.deposit_id}`,
+        type: "validasi",
+        title: "Setoran Tabungan Tervalidasi",
+        desc: `Setoran ke-${seq} sebesar ${fmtRp(d.amount)} telah disahkan admin.`,
+        time: timeTxt,
+        ts: tsVal,
+        depositId: d.deposit_id,
+        seq
+      });
+      items.push({
+        id: `rcp:${d.deposit_id}`,
+        type: "kwitansi",
+        title: "Kwitansi Sudah Terbit",
+        desc: `Kwitansi setoran ke-${seq} (${fmtRp(d.amount)}) siap diunduh.`,
+        time: timeTxt,
+        ts: tsVal - 1,
+        depositId: d.deposit_id,
+        seq
+      });
+    });
+  }
+
+  items.sort((a, b) => b.ts - a.ts);
+  return items.slice(0, 12);
+}
+
+function renderNotifBell() {
+  const wrap = el("notifWrap");
+  if (!wrap) return;
+  if (!state.user) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+
+  const items = buildNotificationsList();
+  const seen = getSeenNotifSet();
+  const unreadCount = items.filter((it) => !seen.has(it.id)).length;
+
+  const badge = el("notifBadge");
+  if (badge) {
+    badge.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+    badge.classList.toggle("hidden", unreadCount === 0);
+  }
+
+  const listEl = el("notifList");
+  if (!listEl) return;
+  if (!items.length) {
+    listEl.innerHTML = `<div class="notif-empty">Belum ada notifikasi baru.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map((it) => {
+    const isUnread = !seen.has(it.id);
+    return `
+      <button type="button" class="notif-item${isUnread ? " unread" : ""}" data-notif-id="${esc(it.id)}" data-notif-type="${esc(it.type)}" data-dep-id="${esc(it.depositId || "")}" data-dep-seq="${it.seq || 1}">
+        <span class="notif-dot${isUnread ? "" : " read"}"></span>
+        <span class="notif-body">
+          <div class="notif-title">${esc(it.title)}</div>
+          <div class="notif-desc">${esc(it.desc)}</div>
+          <div class="notif-time">${esc(it.time)}</div>
+        </span>
+      </button>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll(".notif-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.notifId;
+      const type = btn.dataset.notifType;
+      const depId = btn.dataset.depId;
+      const seq = Number(btn.dataset.depSeq || 1);
+      const s = getSeenNotifSet();
+      s.add(id);
+      saveSeenNotifSet(s);
+      el("notifDropdown")?.classList.add("hidden");
+      el("notifBellBtn")?.setAttribute("aria-expanded", "false");
+      renderNotifBell();
+
+      if (type === "realisasi") {
+        state.realizationOpen = true;
+        showView("laporan");
+      } else if (type === "validasi") {
+        showView("tabungan-anda");
+      } else if (type === "kwitansi" && depId) {
+        showView("tabungan-anda");
+        setTimeout(() => { window.openReceipt(depId, seq); }, 180);
+      }
+    });
+  });
+}
+
+let _notifBellReady = false;
+function initNotifBell() {
+  if (_notifBellReady) return;
+  const bell = el("notifBellBtn");
+  const dd = el("notifDropdown");
+  const markBtn = el("notifMarkReadBtn");
+  if (!bell || !dd) return;
+  _notifBellReady = true;
+
+  bell.addEventListener("click", (e) => {
+    e.stopPropagation();
+    el("profileDropdown")?.classList.add("hidden");
+    el("navUserBadge")?.setAttribute("aria-expanded", "false");
+    const willOpen = dd.classList.contains("hidden");
+    dd.classList.toggle("hidden", !willOpen);
+    bell.setAttribute("aria-expanded", String(willOpen));
+    if (willOpen) {
+      scheduleBackgroundPrefetch();
+      renderNotifBell();
+    }
+  });
+
+  markBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const s = getSeenNotifSet();
+    buildNotificationsList().forEach((it) => s.add(it.id));
+    saveSeenNotifSet(s);
+    renderNotifBell();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!el("notifWrap")?.contains(e.target)) {
+      dd.classList.add("hidden");
+      bell.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      dd.classList.add("hidden");
+      bell.setAttribute("aria-expanded", "false");
+    }
+  });
 }
 
 function syncBottomNavRole() {
@@ -500,6 +687,7 @@ function syncBottomNavRole() {
   btn.dataset.view = isAdm ? "admin" : "tabungan-anda";
   lbl.textContent = isAdm ? "Panel" : "Tabungan";
   btn.classList.toggle("active", state.activeView === btn.dataset.view);
+  renderNotifBell();
 }
 
 function showView(view) {
@@ -1320,7 +1508,8 @@ async function renderTabunganAnda() {
   `;
 
   if (isShohibul) {
-    syncBottomNavRole();
+    initNotifBell();
+  syncBottomNavRole();
   ensureBanksLoaded();
     el("depMethod").addEventListener("change", (e) => {
       const m = e.target.value;
@@ -1553,6 +1742,7 @@ async function renderLaporan() {
         .then(() => {
           if (state.user) state._reportCacheTs = Date.now();
           else state._pubCacheTs = Date.now();
+          renderNotifBell();
           if (state.activeView === "laporan") renderLaporan();
         })
         .catch(() => {})
@@ -2526,6 +2716,8 @@ function openLoginGate() {
 }
 
 function init() {
+  initNotifBell();
+  syncBottomNavRole();
   ensureBanksLoaded();
   el("navLoginBtn").addEventListener("click", () => openAuthModal("shohibul"));
   el("drawerLoginBtn").addEventListener("click", () => { toggleDrawer(false); openAuthModal("shohibul"); });
