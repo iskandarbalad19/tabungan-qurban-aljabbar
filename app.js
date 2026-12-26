@@ -40,7 +40,11 @@ const state = {
   realizationCatFilter: "ALL",
   realizationOpen: false,
   adminTab: "A",
-  adminSubTab: "0"
+  adminSubTab: "0",
+  shbSort: "az",
+  shbPkgFilter: "ALL",
+  accSort: "az",
+  accPkgFilter: "ALL"
 };
 
 const el = (id) => document.getElementById(id);
@@ -537,7 +541,7 @@ function buildNotificationsList() {
         id: `adm_user:${u.user_id}`,
         type: "pendaftar",
         title: "Pendaftar Shohibul Qurban Baru",
-        desc: `${u.full_name || "Peserta baru"} · WA: ${u.phone || "-"}`,
+        desc: `${u.full_name || "Peserta baru"} · WA: ${u.phone || "-"}${u.email ? " · " + u.email : ""}`,
         time: formatWibTimestamp(u.created_at, ""),
         ts: new Date(u.created_at || 0).getTime() || Date.now()
       });
@@ -568,6 +572,34 @@ function buildNotificationsList() {
       ts: new Date(r.created_at || r.tx_date || 0).getTime() || 0
     });
   });
+
+  // 0b. Pengumuman & pengingat kelengkapan data diri (khusus semua akun Shohibul)
+  if (isShb) {
+    const missing = [];
+    if (!String(state.user.full_name || "").trim()) missing.push("Nama Lengkap");
+    if (!String(state.user.phone || "").trim()) missing.push("No. WhatsApp");
+    if (!String(state.user.email || "").trim()) missing.push("Email");
+    if (!String(state.user.address || "").trim()) missing.push("Alamat Rumah");
+    if (missing.length > 0) {
+      items.push({
+        id: "shb_profile_incomplete",
+        type: "profil",
+        title: "Lengkapi Data Diri Anda",
+        desc: `Pembaruan sistem: mohon lengkapi ${missing.join(", ")} di menu Profil → Kelengkapan Data Diri.`,
+        time: "Diperlukan",
+        ts: Date.now()
+      });
+    } else {
+      items.push({
+        id: "shb_profile_complete_v1",
+        type: "profil",
+        title: "Fitur Kelengkapan Data Diri",
+        desc: "Terima kasih, data diri Anda (Nama, No. WA, Email, Alamat Rumah) sudah lengkap.",
+        time: "Terkini",
+        ts: Date.now() - 86400000
+      });
+    }
+  }
 
   // 2 & 3. Setoran Tabungan tervalidasi & Kwitansi sudah terbit (khusus Shohibul)
   if (isShb && state.myDepositsCache && Array.isArray(state.myDepositsCache.deposits)) {
@@ -600,7 +632,12 @@ function buildNotificationsList() {
     });
   }
 
-  items.sort((a, b) => b.ts - a.ts);
+  items.sort((a, b) => {
+    const aUrg = (a.type === "pendaftar" || a.type === "verifikasi" || a.id === "shb_profile_incomplete") ? 1 : 0;
+    const bUrg = (b.type === "pendaftar" || b.type === "verifikasi" || b.id === "shb_profile_incomplete") ? 1 : 0;
+    if (aUrg !== bUrg) return bUrg - aUrg;
+    return b.ts - a.ts;
+  });
   return items.slice(0, isAdm ? 20 : 12);
 }
 
@@ -660,6 +697,8 @@ function renderNotifBell() {
       if (type === "pendaftar" || type === "verifikasi") {
         state.adminTab = "A";
         showView("admin");
+      } else if (type === "profil") {
+        if (typeof window.openProfileDataModal === "function") window.openProfileDataModal();
       } else if (type === "realisasi") {
         state.realizationOpen = true;
         showView("laporan");
@@ -682,6 +721,23 @@ function initNotifBell() {
   if (!bell || !dd) return;
   _notifBellReady = true;
 
+  // Auto-refresh antrean notifikasi Admin/Master Admin tiap 60 detik saat tab aktif
+  setInterval(() => {
+    if (document.hidden || !state.token || !state.user) return;
+    if (state.user.role !== "admin" && state.user.role !== "master_admin") return;
+    if (state._admQueueFetching) return;
+    state._admQueueFetching = true;
+    apiPost("admin.queue")
+      .then((qRes) => {
+        state.adminQueueCache = qRes;
+        if (state.adminDataCache) state.adminDataCache.q = qRes;
+        renderNotifBell();
+      })
+      .catch(() => {})
+      .finally(() => { state._admQueueFetching = false; });
+  }, 60000);
+
+
   bell.addEventListener("click", (e) => {
     e.stopPropagation();
     el("profileDropdown")?.classList.add("hidden");
@@ -690,8 +746,21 @@ function initNotifBell() {
     dd.classList.toggle("hidden", !willOpen);
     bell.setAttribute("aria-expanded", String(willOpen));
     if (willOpen) {
-      scheduleBackgroundPrefetch();
       renderNotifBell();
+      const isAdmNow = state.user && (state.user.role === "admin" || state.user.role === "master_admin");
+      if (isAdmNow && !state._admQueueFetching) {
+        state._admQueueFetching = true;
+        apiPost("admin.queue")
+          .then((qRes) => {
+            state.adminQueueCache = qRes;
+            if (state.adminDataCache) state.adminDataCache.q = qRes;
+            renderNotifBell();
+          })
+          .catch(() => {})
+          .finally(() => { state._admQueueFetching = false; });
+      } else {
+        scheduleBackgroundPrefetch();
+      }
     }
   });
 
@@ -1277,6 +1346,18 @@ async function renderDaftarProgram() {
           <label for="inRegPhone">Nomor WhatsApp</label>
           <input id="inRegPhone" type="tel" required placeholder="08xxxxxxxxxx" />
         </div>
+        <div class="field">
+          <label for="inRegEmail">Email Aktif (untuk verifikasi &amp; info username)</label>
+          <input id="inRegEmail" type="email" required placeholder="contoh: nama@email.com" />
+        </div>
+        <div class="field">
+          <label for="inRegPassword">Password (min. 6 karakter)</label>
+          <div class="pw-wrap">
+            <input id="inRegPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Buat password Anda (min. 6 karakter)" />
+            <button id="toggleInRegPwBtn" class="pw-toggle" type="button" aria-label="Tampilkan password">Lihat</button>
+          </div>
+          <p class="help-text">Username akan dibuat otomatis oleh sistem dan dikirim ke email Anda beserta tautan verifikasi setelah disetujui Admin.</p>
+        </div>
         <div class="grid-2" style="gap:12px;">
           <div class="field">
             <label for="inRegPackage">Pilihan Paket Qurban</label>
@@ -1391,6 +1472,8 @@ async function renderDaftarProgram() {
   el("inRegMonths")?.addEventListener("change", updateCalc);
   updateCalc();
 
+  el("toggleInRegPwBtn")?.addEventListener("click", () => togglePw("inRegPassword", "toggleInRegPwBtn"));
+
   el("inlineRegisterForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = el("inlineRegMsg");
@@ -1402,7 +1485,9 @@ async function renderDaftarProgram() {
       const res = await apiPost("auth.register", {
         full_name: el("inRegFullName").value,
         website: el("inRegWebsite")?.value || "",
-        phone: el("inRegPhone").value,
+        phone: el("inRegPhone").value.trim(),
+        email: el("inRegEmail")?.value.trim() || "",
+        password: el("inRegPassword")?.value || "",
         program_id: pkg === "kambing" ? "PRG-KAMBING-2027" : "PRG-LIMOSIN-2027",
         target_amount: targetAmount
       });
@@ -2152,6 +2237,8 @@ async function renderAdmin(forceFresh = false) {
     ]);
     cached = { q, p, allRes, realRes, ts: Date.now() };
     state.adminDataCache = cached;
+    state.adminQueueCache = q;
+    renderNotifBell();
   } else if (Date.now() - cached.ts > 120000 && !state._adminFetching) {
     state._adminFetching = true;
     Promise.all([
@@ -2180,27 +2267,112 @@ async function renderAdmin(forceFresh = false) {
     lainnya: "Lainnya"
   };
 
+  // --- Shared helpers: Paket & Urut/Kelompok ---
+  const profileByUserId = new Map();
+  participants.forEach((x) => {
+    if (x.user_id) profileByUserId.set(x.user_id, x);
+  });
+
+  const getPkgType = (item) => {
+    if (item.role && item.role !== "shohibul") return "admin";
+    const pid = String(item.program_id || "").toUpperCase();
+    const grp = String(item.group_label || "").toLowerCase();
+    if (pid.includes("KAMBING") || grp.includes("kambing")) return "kambing";
+    return "sapi";
+  };
+  const getPkgLabel = (pkg) => (pkg === "kambing" ? "Kambing" : pkg === "admin" ? "Admin" : "Sapi");
+  const pkgRank = { sapi: 0, kambing: 1, admin: 2 };
+
+  const sortAdminItems = (list, mode) => {
+    const arr = [...list];
+    arr.sort((a, b) => {
+      const nameA = String(a.full_name || "");
+      const nameB = String(b.full_name || "");
+      const grpA = String(a.group_label || "").trim();
+      const grpB = String(b.group_label || "").trim();
+      if (mode === "za") return nameB.localeCompare(nameA, "id");
+      if (mode === "group") {
+        if (!grpA && grpB) return 1;
+        if (grpA && !grpB) return -1;
+        const gCmp = grpA.localeCompare(grpB, "id", { numeric: true });
+        if (gCmp !== 0) return gCmp;
+        return nameA.localeCompare(nameB, "id");
+      }
+      if (mode === "pkg") {
+        const pCmp = (pkgRank[a._pkg] ?? 9) - (pkgRank[b._pkg] ?? 9);
+        if (pCmp !== 0) return pCmp;
+        if (grpA && grpB) {
+          const gCmp = grpA.localeCompare(grpB, "id", { numeric: true });
+          if (gCmp !== 0) return gCmp;
+        }
+        return nameA.localeCompare(nameB, "id");
+      }
+      return nameA.localeCompare(nameB, "id");
+    });
+    return arr;
+  };
+
+  const buildGroupedRows = (items, mode, colSpan, renderRow) => {
+    if (mode !== "group" && mode !== "pkg") {
+      return items.map((x, idx) => renderRow(x, idx)).join("");
+    }
+    const counts = new Map();
+    const getKey = (x) => {
+      if (mode === "group") {
+        return String(x.group_label || "").trim() || (x._pkg === "admin" ? "Admin / Panitia" : "Belum Masuk Kelompok");
+      }
+      return x._pkg === "kambing" ? "Paket Kambing" : x._pkg === "admin" ? "Akun Admin / Panitia" : "Paket Sapi";
+    };
+    items.forEach((x) => {
+      const k = getKey(x);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    let lastKey = null;
+    let out = "";
+    items.forEach((x, idx) => {
+      const k = getKey(x);
+      if (k !== lastKey) {
+        out += `<tr class="group-divider-row"><td colspan="${colSpan}" style="background:var(--surface-soft,#f2efe6);font-weight:700;color:#123c31;padding:8px 12px;font-size:12.5px;letter-spacing:0.02em;">${esc(k)} <span style="font-weight:500;color:#5c6862;">(${counts.get(k)})</span></td></tr>`;
+        lastKey = k;
+      }
+      out += renderRow(x, idx);
+    });
+    return out;
+  };
+
   // --- A: Tabel Daftar Shohibul ---
-  const shbTableRows = participants.map((x, idx) => `
-    <tr class="shb-row" data-search="${esc(((x.full_name || "") + " " + (x.shohibul_code || "") + " " + (x.group_label || "") + " " + (x.username || "")).toLowerCase())}">
+  const enrichedParticipants = participants
+    .map((x) => ({ ...x, _pkg: getPkgType(x) }))
+    .filter((x) => state.shbPkgFilter === "ALL" || x._pkg === state.shbPkgFilter);
+  const sortedParticipants = sortAdminItems(enrichedParticipants, state.shbSort);
+  const shbTableRows = buildGroupedRows(sortedParticipants, state.shbSort, 6, (x, idx) => {
+    const missingData = !String(x.email || "").trim() || !String(x.address || "").trim();
+    return `
+    <tr class="shb-row" data-search="${esc(((x.full_name || "") + " " + (x.shohibul_code || "") + " " + (x.group_label || "") + " " + (x.username || "") + " " + (x.email || "") + " " + (x.address || "") + " " + getPkgLabel(x._pkg)).toLowerCase())}">
       <td>${idx + 1}</td>
       <td><strong>${esc(x.full_name)}</strong><div class="row-sub">${esc(x.shohibul_code)} · @${esc(x.username || "-")}</div></td>
-      <td>${esc(x.phone || "—")}</td>
-      <td>${esc(x.group_label || "—")}</td>
+      <td>
+        <div>${esc(x.phone || "—")}</div>
+        ${x.email ? `<div class="row-sub">${esc(x.email)}</div>` : ""}
+        ${x.address ? `<div class="row-sub" style="max-width:220px;">${esc(x.address)}</div>` : ""}
+        ${missingData ? `<span class="badge b-pending" style="margin-top:3px;">Data Belum Lengkap</span>` : ""}
+      </td>
+      <td>${esc(x.group_label || "—")}<div class="row-sub"><span class="badge ${x._pkg === "kambing" ? "b-pending" : "b-verified"}" style="margin-top:2px;">${esc(getPkgLabel(x._pkg))}</span></div></td>
       <td class="num">${fmtRp(Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL)}</td>
       <td style="white-space:nowrap;">
         <button class="btn btn-outline btn-sm" type="button" onclick="openEditShohibul('${esc(x.shohibul_id)}')">Ubah</button>
         <button class="btn btn-danger btn-sm" type="button" onclick="deleteShohibul('${esc(x.shohibul_id)}')">Hapus</button>
       </td>
     </tr>
-  `).join("");
+  `;
+  });
 
   // --- A.1: Antrean Persetujuan Akun ---
   const userRows = q.pending_users.map((u) => `
     <div class="row-item">
       <div class="row-main">
         <div class="row-title">${esc(u.full_name)}</div>
-        <div class="row-sub">WA: ${esc(u.phone)}</div>
+        <div class="row-sub">WA: ${esc(u.phone)}${u.email ? ` · Email: ${esc(u.email)}` : ""}</div>
         <div class="actions-inline">
           <button class="btn btn-primary btn-sm" type="button" onclick="approveUser('${esc(u.user_id)}')">Terima</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="rejectUser('${esc(u.user_id)}')">Tolak</button>
@@ -2340,13 +2512,26 @@ async function renderAdmin(forceFresh = false) {
     let subHtml = "";
     if (state.adminSubTab === "0") {
       subHtml = `
-        <div class="section-head" style="margin-bottom:10px;gap:12px;flex-wrap:wrap;">
-          <h3 class="card-title" style="margin:0;">Daftar Shohibul Qurban (${participants.length})</h3>
-          <input id="filterShbSearch" class="filter-select" type="search" placeholder="Cari nama / kode / kelompok..." style="min-width:220px;" />
+        <div class="section-head" style="margin-bottom:10px;gap:10px;flex-wrap:wrap;align-items:center;">
+          <h3 class="card-title" style="margin:0;">Daftar Shohibul Qurban (${sortedParticipants.length}${state.shbPkgFilter !== "ALL" ? ` dari ${participants.length}` : ""})</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="shbSortSelect" class="filter-select" aria-label="Urutkan atau kelompokkan Shohibul">
+              <option value="az" ${state.shbSort === "az" ? "selected" : ""}>Urutkan: A–Z</option>
+              <option value="za" ${state.shbSort === "za" ? "selected" : ""}>Urutkan: Z–A</option>
+              <option value="group" ${state.shbSort === "group" ? "selected" : ""}>Kelompokkan: Kelompok Sapi</option>
+              <option value="pkg" ${state.shbSort === "pkg" ? "selected" : ""}>Kelompokkan: Paket Sapi / Kambing</option>
+            </select>
+            <select id="shbPkgSelect" class="filter-select" aria-label="Filter jenis paket qurban">
+              <option value="ALL" ${state.shbPkgFilter === "ALL" ? "selected" : ""}>Semua Paket</option>
+              <option value="sapi" ${state.shbPkgFilter === "sapi" ? "selected" : ""}>Paket Sapi</option>
+              <option value="kambing" ${state.shbPkgFilter === "kambing" ? "selected" : ""}>Paket Kambing</option>
+            </select>
+            <input id="filterShbSearch" class="filter-select" type="search" placeholder="Cari nama / kode / kelompok..." style="min-width:200px;" />
+          </div>
         </div>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th style="width:44px;">No</th><th>Nama / Akun</th><th>WhatsApp</th><th>Kelompok</th><th style="text-align:right;">Target</th><th>Aksi</th></tr></thead>
+            <thead><tr><th style="width:44px;">No</th><th>Nama / Akun</th><th>Kontak &amp; Alamat</th><th>Kelompok</th><th style="text-align:right;">Target</th><th>Aksi</th></tr></thead>
             <tbody id="shbTableBody">${shbTableRows || '<tr><td colspan="6" class="row-sub">Belum ada data Shohibul.</td></tr>'}</tbody>
           </table>
         </div>
@@ -2495,24 +2680,94 @@ async function renderAdmin(forceFresh = false) {
       </div>
     `;
   } else if (state.adminTab === "C") {
+    const enrichedUsers = (p.users || [])
+      .map((u) => {
+        const prof = profileByUserId.get(u.user_id) || {};
+        const merged = {
+          ...u,
+          group_label: u.group_label || prof.group_label || "",
+          program_id: u.program_id || prof.program_id || ""
+        };
+        merged._pkg = getPkgType(merged);
+        return merged;
+      })
+      .filter((u) => state.accPkgFilter === "ALL" || u._pkg === state.accPkgFilter);
+    const sortedUsers = sortAdminItems(enrichedUsers, state.accSort);
+
+    const accountRows = buildGroupedRows(sortedUsers, state.accSort, 5, (u) => {
+      const roleLabel = u.role === "master_admin" ? "Master Admin" : u.role === "admin" ? "Admin" : "Shohibul";
+      const roleCls = u.role === "shohibul" ? "b-verified" : "b-info";
+      const st = u.account_status || "active";
+      const stLabel = st === "active" ? "Aktif"
+        : st === "awaiting_email_verification" ? "Verifikasi Email"
+        : st === "pending" ? "Pending"
+        : st === "rejected" ? "Ditolak" : st;
+      const stCls = st === "active" ? "b-verified" : st === "rejected" ? "b-rejected" : "b-pending";
+      const canReset = u.can_reset !== undefined ? u.can_reset : (isMaster || u.role === "shohibul");
+      const metaParts = [];
+      if (u.group_label) metaParts.push(esc(u.group_label));
+      if (u.role === "shohibul") metaParts.push(esc(getPkgLabel(u._pkg)));
+      if (u.email) metaParts.push(esc(u.email));
+      const searchStr = `${u.full_name || ""} ${u.username || ""} ${u.role || ""} ${u.email || ""} ${u.group_label || ""} ${getPkgLabel(u._pkg)}`.toLowerCase();
+      return `
+        <tr class="acc-row" data-search="${esc(searchStr)}">
+          <td>
+            <strong>${esc(u.full_name)}</strong>
+            <div class="table-sub"><span class="badge ${roleCls}">${esc(roleLabel)}</span>${metaParts.length ? ` · ${metaParts.join(" · ")}` : ""}</div>
+          </td>
+          <td><code>${esc(u.username)}</code></td>
+          <td><span class="badge b-info" title="Disimpan sebagai one-way salted hash (strict security)">Terenkripsi</span></td>
+          <td><span class="badge ${stCls}">${esc(stLabel)}</span></td>
+          <td>
+            ${canReset
+              ? `<button class="btn btn-danger btn-sm" type="button" onclick="quickResetAccountPassword('${esc(u.user_id)}', '${esc(u.username)}', '${esc(String(u.full_name || "").replace(/'/g, ""))}')">Reset Password</button>`
+              : `<span class="table-sub">Khusus Master Admin</span>`
+            }
+          </td>
+        </tr>
+      `;
+    });
+
     bodyHtml = `
       <div class="card">
-        <h3 class="card-title">C. Reset Password Akun ${isMaster ? "Shohibul dan Admin" : "Shohibul"}</h3>
-        <p class="card-desc">${isMaster ? "Master Admin dapat mereset password akun Shohibul dan Admin." : "Admin dapat mereset password akun Shohibul."}</p>
-        <form id="adminResetPwForm" style="max-width:480px;">
-          <div class="field">
-            <label for="resetTargetUser">Pilih Akun</label>
-            <select id="resetTargetUser" required>
-              ${(p.users || []).map((u) => `<option value="${esc(u.user_id)}">${esc(u.full_name)} (@${esc(u.username)} — ${esc(u.role)})</option>`).join("")}
+        <div class="card-head-row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">C. Daftar Akun</h3>
+            <p class="card-desc" style="margin:4px 0 0;">Rekap seluruh akun Admin dan Shohibul (${sortedUsers.length}${state.accPkgFilter !== "ALL" ? ` dari ${(p.users || []).length}` : ""} akun). Gunakan aksi <strong>Reset Password</strong> untuk mengganti password.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="accSortSelect" class="filter-select" aria-label="Urutkan atau kelompokkan akun">
+              <option value="az" ${state.accSort === "az" ? "selected" : ""}>Urutkan: A–Z</option>
+              <option value="za" ${state.accSort === "za" ? "selected" : ""}>Urutkan: Z–A</option>
+              <option value="group" ${state.accSort === "group" ? "selected" : ""}>Kelompokkan: Kelompok Sapi</option>
+              <option value="pkg" ${state.accSort === "pkg" ? "selected" : ""}>Kelompokkan: Paket Sapi / Kambing</option>
             </select>
+            <select id="accPkgSelect" class="filter-select" aria-label="Filter paket atau peran akun">
+              <option value="ALL" ${state.accPkgFilter === "ALL" ? "selected" : ""}>Semua Paket</option>
+              <option value="sapi" ${state.accPkgFilter === "sapi" ? "selected" : ""}>Paket Sapi</option>
+              <option value="kambing" ${state.accPkgFilter === "kambing" ? "selected" : ""}>Paket Kambing</option>
+              <option value="admin" ${state.accPkgFilter === "admin" ? "selected" : ""}>Admin / Panitia</option>
+            </select>
+            <input id="filterAccountSearch" class="filter-select" type="search" placeholder="Cari nama, username, kelompok..." style="min-width:200px;" />
           </div>
-          <div class="field">
-            <label for="resetCustomPw">Password Baru (opsional, kosongkan untuk acak otomatis)</label>
-            <input id="resetCustomPw" placeholder="Kosongkan untuk generate otomatis" />
-          </div>
-          <button class="btn btn-danger btn-sm" type="submit">Reset Password</button>
-        </form>
-        <div id="resetPwMsg" class="hidden" style="margin-top:10px;"></div>
+        </div>
+        <div id="resetPwMsg" class="hidden" style="margin-bottom:12px;"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nama &amp; Peran</th>
+                <th>Username</th>
+                <th>Password</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="accountTableBody">
+              ${accountRows || `<tr><td colspan="5" class="muted">Belum ada akun terdaftar.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -2539,18 +2794,18 @@ async function renderAdmin(forceFresh = false) {
       </div>
     </div>
 
-    <div class="kpi-grid" style="margin-bottom:18px;">
-      <div class="kpi-box kpi-emerald">
+    <div class="grid-4" style="margin-bottom:20px;">
+      <div class="kpi-box">
         <div class="kpi-label">1. Total Tabungan Terkumpul</div>
         <div class="kpi-val">${fmtRp(admCollected)}</div>
         <div class="kpi-note">${admPctCollected}% dari target ${fmtRp(admTargetAll)}</div>
       </div>
-      <div class="kpi-box kpi-warn">
+      <div class="kpi-box kpi-gold">
         <div class="kpi-label">2. Total Realisasi Dana</div>
         <div class="kpi-val">${fmtRp(admRealized)}</div>
         <div class="kpi-note">${admPctRealOfCol}% dari dana terkumpul</div>
       </div>
-      <div class="kpi-box kpi-teal">
+      <div class="kpi-box">
         <div class="kpi-label">3. Saldo Tabungan Amanah</div>
         <div class="kpi-val">${fmtRp(admAmanah)}</div>
         <div class="kpi-note">${admPctAmanah}% dari dana terkumpul</div>
@@ -2565,11 +2820,35 @@ async function renderAdmin(forceFresh = false) {
     <div class="admin-tabs">
       <button class="admin-tab ${state.adminTab === "A" ? "active" : ""}" type="button" onclick="setAdminTab('A')">A. Daftar Shohibul Qurban</button>
       ${isMaster ? `<button class="admin-tab ${state.adminTab === "B" ? "active" : ""}" type="button" onclick="setAdminTab('B')">B. Tambah Akun Admin</button>` : ""}
-      <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Reset Password Akun</button>
+      <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Daftar Akun</button>
     </div>
 
     ${bodyHtml}
   `;
+
+  el("shbSortSelect")?.addEventListener("change", (e) => {
+    state.shbSort = e.target.value;
+    renderAdmin(false);
+  });
+  el("shbPkgSelect")?.addEventListener("change", (e) => {
+    state.shbPkgFilter = e.target.value;
+    renderAdmin(false);
+  });
+  el("accSortSelect")?.addEventListener("change", (e) => {
+    state.accSort = e.target.value;
+    renderAdmin(false);
+  });
+  el("accPkgSelect")?.addEventListener("change", (e) => {
+    state.accPkgFilter = e.target.value;
+    renderAdmin(false);
+  });
+
+  el("filterAccountSearch")?.addEventListener("input", (e) => {
+    const qStr = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#accountTableBody .acc-row").forEach((row) => {
+      row.style.display = !qStr || (row.dataset.search || "").includes(qStr) ? "" : "none";
+    });
+  });
 
   el("filterShbSearch")?.addEventListener("input", (e) => {
     const qStr = e.target.value.trim().toLowerCase();
@@ -2692,6 +2971,53 @@ window.setAdminTab = (tab) => {
 window.setAdminSubTab = (sub) => {
   state.adminSubTab = sub;
   renderAdmin(true);
+};
+
+window.copyResetPw = async (btn) => {
+  const text = el("lastResetPwVal")?.textContent || "";
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const orig = btn.textContent;
+    btn.textContent = "Tersalin!";
+    setTimeout(() => { btn.textContent = orig; }, 1600);
+  } catch {
+    prompt("Salin password baru ini:", text);
+  }
+};
+
+window.quickResetAccountPassword = async (userId, username, fullName) => {
+  const input = prompt(`Reset password untuk ${fullName} (@${username})\n\nMasukkan password baru (min. 6 karakter), atau biarkan kosong untuk generate otomatis:`, "");
+  if (input === null) return;
+  const customPw = input.trim();
+  if (customPw && customPw.length < 6) {
+    alert("Password baru minimal 6 karakter.");
+    return;
+  }
+  const box = el("resetPwMsg");
+  if (box) box.classList.add("hidden");
+  try {
+    const res = await apiPost("admin.reset_password", {
+      target_user_id: userId,
+      new_password: customPw
+    });
+    if (box) {
+      box.className = "alert alert-info";
+      box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><span>Password baru untuk <strong>${esc(res.full_name)}</strong> (<code>${esc(res.username)}</code>): <code id="lastResetPwVal"><strong>${esc(res.new_password)}</strong></code></span><button class="btn btn-outline btn-sm" type="button" onclick="window.copyResetPw(this)">Salin Password</button></div><div style="font-size:12px;margin-top:4px;opacity:0.85;">Ditampilkan sekali demi keamanan. Segera salin dan kirimkan ke pemilik akun.</div>`;
+      box.classList.remove("hidden");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      alert(`Password baru untuk ${res.full_name} (${res.username}): ${res.new_password}`);
+    }
+  } catch (err) {
+    if (box) {
+      box.className = "alert alert-err";
+      box.textContent = err.message;
+      box.classList.remove("hidden");
+    } else {
+      alert(err.message);
+    }
+  }
 };
 
 window.openEditShohibul = (shohibulId) => {
@@ -2838,6 +3164,7 @@ async function handleLogout() {
   state.adminDataCache = null;
   state._reportCacheTs = 0;
   state._pubCacheTs = 0;
+  state.adminQueueCache = null;
   _proofCache.clear();
   syncNavState();
   toggleDrawer(false);
@@ -2923,6 +3250,53 @@ function init() {
     if (e.key === "Escape") {
       closeProfileMenu();
       closeChangePwModal();
+    }
+  });
+
+  const openProfileDataModal = () => {
+    if (!state.user) return;
+    el("profileDropdown")?.classList.add("hidden");
+    el("mobileDrawer")?.classList.add("hidden");
+    el("pdFullName").value = state.user.full_name || "";
+    el("pdPhone").value = state.user.phone || "";
+    el("pdEmail").value = state.user.email || "";
+    el("pdAddress").value = state.user.address || "";
+    const msg = el("profileDataMsg");
+    if (msg) msg.classList.add("hidden");
+    el("profileDataModal")?.classList.remove("hidden");
+  };
+  const closeProfileDataModal = () => {
+    el("profileDataModal")?.classList.add("hidden");
+  };
+  window.openProfileDataModal = openProfileDataModal;
+
+  el("profileDataBtn")?.addEventListener("click", openProfileDataModal);
+  el("drawerProfileDataBtn")?.addEventListener("click", openProfileDataModal);
+  el("closeProfileDataModalBtn")?.addEventListener("click", closeProfileDataModal);
+  el("profileDataModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "profileDataModal") closeProfileDataModal();
+  });
+  el("profileDataForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const box = el("profileDataMsg");
+    box.classList.add("hidden");
+    try {
+      const res = await apiPost("profile.update", {
+        full_name: el("pdFullName").value,
+        phone: el("pdPhone").value,
+        email: el("pdEmail").value,
+        address: el("pdAddress").value
+      });
+      state.user = { ...(state.user || {}), ...(res.user || {}) };
+      if (el("profileFullName")) el("profileFullName").textContent = state.user.full_name || "";
+      renderNotifBell();
+      box.className = "alert alert-info";
+      box.textContent = res.message || "Data diri berhasil disimpan.";
+      box.classList.remove("hidden");
+    } catch (err) {
+      box.className = "alert alert-err";
+      box.textContent = err.message;
+      box.classList.remove("hidden");
     }
   });
 
@@ -3078,8 +3452,9 @@ function init() {
     try {
       const res = await apiPost("auth.register", {
         full_name: el("regFullName").value,
-        phone: el("regPhone").value,
-        password: el("regPassword").value,
+        phone: el("regPhone").value.trim(),
+        email: el("regEmail")?.value.trim() || "",
+        password: el("regPassword")?.value || "",
         website: el("regWebsite")?.value || ""
       });
       setAuthAlert(`${res.message} Kode: ${res.shohibul_code}`, "info");

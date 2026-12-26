@@ -55,6 +55,7 @@
               <div id="profileMeta" class="profile-meta"></div>
             </div>
             <div class="profile-divider"></div>
+            <button id="profileDataBtn" class="profile-item" type="button" role="menuitem">Kelengkapan Data Diri</button>
             <button id="profileChangePwBtn" class="profile-item" type="button" role="menuitem">Ubah Password</button>
             <button id="navLogoutBtn" class="profile-item profile-item-danger" type="button" role="menuitem">Keluar</button>
           </div>
@@ -99,6 +100,7 @@
       <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
     </nav>
     <button id="drawerLoginBtn" class="btn btn-primary" type="button">Masuk / Daftar</button>
+    <button id="drawerProfileDataBtn" class="btn btn-outline hidden" type="button">Kelengkapan Data Diri</button>
     <button id="drawerChangePwBtn" class="btn btn-outline hidden" type="button">Ubah Password</button>
     <button id="logoutBtn" class="btn btn-danger hidden" type="button">Keluar</button>
   </aside>
@@ -186,16 +188,53 @@
             <input id="regPhone" type="tel" required placeholder="08xxxxxxxxxx" />
           </div>
           <div class="field">
-            <label for="regPassword">Buat Password (min. 6 karakter)</label>
+            <label for="regEmail">Email Aktif (untuk verifikasi &amp; info akun)</label>
+            <input id="regEmail" type="email" required placeholder="contoh: nama@email.com" />
+          </div>
+          <div class="field">
+            <label for="regPassword">Password (min. 6 karakter)</label>
             <div class="pw-wrap">
-              <input id="regPassword" type="password" minlength="6" required placeholder="Minimal 6 karakter" />
+              <input id="regPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Buat password Anda (min. 6 karakter)" />
               <button id="toggleRegPwBtn" class="pw-toggle" type="button" aria-label="Tampilkan password">Lihat</button>
             </div>
+          </div>
+          <div class="alert alert-info" style="font-size:12px;margin-top:4px;margin-bottom:10px;">
+            Username akan dibuat otomatis oleh sistem dan dikirim ke email Anda beserta tautan verifikasi setelah disetujui Admin Panitia.
           </div>
           <button class="btn btn-gold" style="width:100%;" type="submit">Kirim Pendaftaran Shohibul</button>
           <p class="auth-switch-text">Sudah punya akun? <button id="gotoLoginLink" class="auth-link-btn" type="button">Masuk di Sini</button></p>
         </form>
       </div>
+    </div>
+  </div>
+
+  <div id="profileDataModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="profileDataModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="profileDataModalTitle" class="card-title" style="margin:0;">Kelengkapan Data Diri</h2>
+        <button id="closeProfileDataModalBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+      <p class="card-desc" style="margin-top:8px;">Lengkapi data diri Anda secara mandiri agar pendataan dan komunikasi panitia Qurban Al Jabbar berjalan lancar.</p>
+      <form id="profileDataForm">
+        <div class="field">
+          <label for="pdFullName">1. Nama Lengkap</label>
+          <input id="pdFullName" maxlength="120" required placeholder="Nama lengkap Shohibul" />
+        </div>
+        <div class="field">
+          <label for="pdPhone">2. No. WhatsApp</label>
+          <input id="pdPhone" type="tel" maxlength="16" required placeholder="08xxxxxxxxxx" />
+        </div>
+        <div class="field">
+          <label for="pdEmail">3. Email</label>
+          <input id="pdEmail" type="email" maxlength="120" required placeholder="contoh: nama@email.com" />
+        </div>
+        <div class="field">
+          <label for="pdAddress">4. Alamat Rumah</label>
+          <textarea id="pdAddress" rows="3" maxlength="300" required placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota"></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Simpan Data Diri</button>
+      </form>
+      <div id="profileDataMsg" class="hidden" style="margin-top:12px;"></div>
     </div>
   </div>
 
