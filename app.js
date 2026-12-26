@@ -14,6 +14,8 @@ const CONFIG = {
       name: "Tabungan Qurban Kolektif 1/7 Sapi",
       price: 4000000,
       unitLabel: "/ jamaah",
+      image: "assets/sapi.png",
+      alt: "Mockup hewan qurban sapi",
       desc: "Program patungan 1 ekor sapi untuk 7 Shohibul Qurban. Slot dikelompokkan otomatis sesuai kuota."
     },
     {
@@ -22,6 +24,8 @@ const CONFIG = {
       name: "Tabungan Qurban Kambing",
       price: 4000000,
       unitLabel: "/ jamaah",
+      image: "assets/kambing.png",
+      alt: "Mockup hewan qurban kambing",
       desc: "Program tabungan qurban 1 ekor kambing atas nama 1 Shohibul Qurban."
     }
   ]
@@ -142,6 +146,17 @@ window.goToRegisterForm = function () {
   }
 };
 
+
+function togglePw(inputId, btnId) {
+  const inp = el(inputId);
+  const btn = el(btnId);
+  if (!inp || !btn) return;
+  const isHidden = inp.type === "password";
+  inp.type = isHidden ? "text" : "password";
+  btn.textContent = isHidden ? "Tutup" : "Lihat";
+  btn.setAttribute("aria-label", isHidden ? "Sembunyikan password" : "Tampilkan password");
+  btn.setAttribute("aria-pressed", String(isHidden));
+}
 
 function esc(str) {
   return String(str ?? "")
@@ -314,7 +329,8 @@ window.viewProofModal = async function (fileId, metaText = "") {
       };
       _proofCache.set(fileId, entry);
     }
-    body.innerHTML = `<img src="${entry.dataUrl}" alt="${esc(entry.name)}" style="max-width:100%;max-height:64vh;height:auto;border-radius:8px;display:block;object-fit:contain;" />`;
+    if (!/^data:image\/(jpeg|jpg|png);base64,/i.test(String(entry.dataUrl || ""))) throw new Error("Format gambar bukti tidak valid.");
+    body.innerHTML = `<img src="${esc(entry.dataUrl)}" alt="${esc(entry.name)}" style="max-width:100%;max-height:64vh;height:auto;border-radius:8px;display:block;object-fit:contain;" />`;
   } catch (err) {
     body.innerHTML = `<div class="alert alert-danger" style="margin:12px;">${esc(err.message || "Gagal memuat bukti transfer.")}</div>`;
   }
@@ -419,7 +435,7 @@ function syncNavState() {
   el("profileDropdown")?.classList.add("hidden");
   el("navUserBadge")?.setAttribute("aria-expanded", "false");
   el("drawerLoginBtn").classList.toggle("hidden", loggedIn);
-  el("drawerChangePwBtn")?.classList.toggle("hidden", !loggedIn);
+  el("drawerProfileDataBtn")?.classList.toggle("hidden", !loggedIn);
   el("logoutBtn").classList.toggle("hidden", !loggedIn);
 
   if (loggedIn) {
@@ -983,16 +999,11 @@ function renderHero() {
       <p class="hero-greeting" style="margin:10px 0 4px;font-size:16px;font-weight:600;color:#fde68a;">${state.user ? `Assalamu'alaikum, ${esc(state.user.full_name)}, Ahlan wa Sahlan di layanan` : "Assalamu'alaikum, Ahlan wa Sahlan di layanan"}</p>
       <h1 class="hero-title">Program Tabungan Qurban 1448 H/2027 M</h1>
       <p class="hero-desc">Mari persiapkan ibadah qurban dengan lebih mudah, bertahap, dan terencana. Pantau perkembangan tabungan, catat setiap setoran, serta akses informasi program qurban Anda melalui layanan ini.<br>Bersama, kita wujudkan niat berqurban dengan penuh keikhlasan dan amanah.</p>
+      ${state.user ? "" : `
       <div class="hero-cta-row">
-        ${state.user
-          ? (state.user.role !== "shohibul"
-              ? `<button class="hero-cta-white" type="button" onclick="showView('admin')">${state.user.role === "master_admin" ? "Panel Master Admin" : "Panel Admin"}</button>`
-              : `<button class="hero-cta-white" type="button" onclick="showView('tabungan-anda')">Tabungan Qurban Anda</button>
-                 <button class="hero-cta-ghost" type="button" onclick="showView('laporan')">Lihat Laporan</button>`)
-          : `<button class="hero-cta-white" type="button" onclick="openAuthModal('register')">Daftar Sekarang</button>
-             <button class="hero-cta-ghost" type="button" onclick="openAuthModal('shohibul')">Masuk Akun</button>`
-        }
-      </div>
+        <button class="hero-cta-white" type="button" onclick="openAuthModal('register')">Daftar Sekarang</button>
+        <button class="hero-cta-ghost" type="button" onclick="openAuthModal('shohibul')">Masuk Akun</button>
+      </div>`}
     </div>
     ${rightPanel}
   `;
@@ -1159,18 +1170,26 @@ async function renderBeranda() {
   const groups = state.reportCache ? getGroupsFromReport(state.reportCache) : (pub?.groups || []);
   const openGroups = groups.filter((g) => !g.isFull);
 
-  const pkgCards = CONFIG.PACKAGES.map((p) => `
-    <div class="card card-interactive" style="margin-bottom:0;">
-      <span class="pkg-badge ${p.type.includes("Kambing") ? "pkg-badge-gold" : ""}">${esc(p.type)}</span>
-      <h3 class="card-title">${esc(p.name)}</h3>
-      <div class="pkg-price">${fmtRp(p.price)} <span class="row-sub" style="font-weight:600;">${esc(p.unitLabel)}</span></div>
-      <p class="card-desc">${esc(p.desc)}</p>
-      <div class="actions-inline">
-        <button class="btn btn-outline btn-sm" type="button" onclick="showView('daftar-program')">Lihat Detail</button>
-        <button class="btn btn-primary btn-sm" type="button" onclick="goToRegisterForm()">Daftar Sekarang</button>
+  const pkgCards = CONFIG.PACKAGES.map((p) => {
+    const isKambing = p.type.includes("Kambing");
+    return `
+    <div class="card card-interactive pkg-card" style="margin-bottom:0;">
+      <div class="pkg-card-inner">
+        <div class="pkg-card-copy">
+          <span class="pkg-badge ${isKambing ? "pkg-badge-gold" : ""}">${esc(p.type)}</span>
+          <h3 class="card-title">${esc(p.name)}</h3>
+          <div class="pkg-price">${fmtRp(p.price)} <span class="row-sub" style="font-weight:600;">${esc(p.unitLabel)}</span></div>
+          <p class="card-desc">${esc(p.desc)}</p>
+          <div class="actions-inline">
+            <button class="btn btn-outline btn-sm" type="button" onclick="showView('daftar-program')">Lihat Detail</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="goToRegisterForm()">Daftar Sekarang</button>
+          </div>
+        </div>
+        ${p.image ? `<div class="pkg-mockup-wrap${isKambing ? " pkg-mockup-gold" : ""}"><img src="${esc(p.image)}" alt="${esc(p.alt || p.name)}" class="pkg-mockup-img" loading="lazy" onerror="this.closest('.pkg-mockup-wrap').style.display='none'" /></div>` : ""}
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   const todayDates = getTodayDatesWib();
   const cdInit = computeIdulAdhaCountdown();
@@ -1302,15 +1321,23 @@ async function renderDaftarProgram() {
   }
   const openGroups = groups.filter((g) => !g.isFull);
 
-  const pkgHtml = CONFIG.PACKAGES.map((p) => `
-    <div class="card card-interactive" style="margin-bottom:0;">
-      <span class="pkg-badge ${p.type.includes("Kambing") ? "pkg-badge-gold" : ""}">${esc(p.type)}</span>
-      <h3 class="card-title">${esc(p.name)}</h3>
-      <div class="pkg-price">${fmtRp(p.price)} <span class="row-sub" style="font-weight:600;">${esc(p.unitLabel)}</span></div>
-      <p class="card-desc">${esc(p.desc)}</p>
-      <button class="btn btn-primary btn-sm" type="button" onclick="goToRegisterForm()">Daftar Paket Ini</button>
+  const pkgHtml = CONFIG.PACKAGES.map((p) => {
+    const isKambing = p.type.includes("Kambing");
+    return `
+    <div class="card card-interactive pkg-card" style="margin-bottom:0;">
+      <div class="pkg-card-inner">
+        <div class="pkg-card-copy">
+          <span class="pkg-badge ${isKambing ? "pkg-badge-gold" : ""}">${esc(p.type)}</span>
+          <h3 class="card-title">${esc(p.name)}</h3>
+          <div class="pkg-price">${fmtRp(p.price)} <span class="row-sub" style="font-weight:600;">${esc(p.unitLabel)}</span></div>
+          <p class="card-desc">${esc(p.desc)}</p>
+          <button class="btn btn-primary btn-sm" type="button" onclick="goToRegisterForm()">Daftar Paket Ini</button>
+        </div>
+        ${p.image ? `<div class="pkg-mockup-wrap${isKambing ? " pkg-mockup-gold" : ""}"><img src="${esc(p.image)}" alt="${esc(p.alt || p.name)}" class="pkg-mockup-img" loading="lazy" onerror="this.closest('.pkg-mockup-wrap').style.display='none'" /></div>` : ""}
+      </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   el("viewDaftarProgram").innerHTML = `
     <div class="section-head">
@@ -1334,30 +1361,13 @@ async function renderDaftarProgram() {
     </div>
 
     <div class="card" id="formulirPendaftaranCard">
+      ${state.user && state.user.role === "shohibul" ? `
+      <h3 class="card-title">Pilih Paket Tabungan Qurban Anda</h3>
+      <p class="card-desc">Akun Anda (<strong>${esc(state.user.full_name)}</strong>) sudah aktif. Pilih paket qurban dan rencana setoran Anda di bawah ini — sistem akan memverifikasi dan mengaktifkan dashboard tabungan Anda secara otomatis.</p>` : `
       <h3 class="card-title">Formulir Pendaftaran Qurban Kolektif</h3>
-      <p class="card-desc">Aturan: <strong>1 akun 1 nama</strong>. Pendaftaran baru menunggu persetujuan Admin sebelum dapat masuk dan menyetor.</p>
+      <p class="card-desc">Aturan: <strong>1 akun 1 nama</strong>. Pendaftaran baru menunggu persetujuan Admin sebelum dapat masuk dan menyetor.</p>`}
       <form id="inlineRegisterForm" style="max-width:540px;">
         <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true"><label for="inRegWebsite">Jangan diisi</label><input id="inRegWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
-        <div class="field">
-          <label for="inRegFullName">Nama Lengkap</label>
-          <input id="inRegFullName" required placeholder="contoh: Kel. Bapak Ahmad" />
-        </div>
-        <div class="field">
-          <label for="inRegPhone">Nomor WhatsApp</label>
-          <input id="inRegPhone" type="tel" required placeholder="08xxxxxxxxxx" />
-        </div>
-        <div class="field">
-          <label for="inRegEmail">Email Aktif (untuk verifikasi &amp; info username)</label>
-          <input id="inRegEmail" type="email" required placeholder="contoh: nama@email.com" />
-        </div>
-        <div class="field">
-          <label for="inRegPassword">Password (min. 6 karakter)</label>
-          <div class="pw-wrap">
-            <input id="inRegPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Buat password Anda (min. 6 karakter)" />
-            <button id="toggleInRegPwBtn" class="pw-toggle" type="button" aria-label="Tampilkan password">Lihat</button>
-          </div>
-          <p class="help-text">Username akan dibuat otomatis oleh sistem dan dikirim ke email Anda beserta tautan verifikasi setelah disetujui Admin.</p>
-        </div>
         <div class="grid-2" style="gap:12px;">
           <div class="field">
             <label for="inRegPackage">Pilihan Paket Qurban</label>
@@ -1472,9 +1482,12 @@ async function renderDaftarProgram() {
   el("inRegMonths")?.addEventListener("change", updateCalc);
   updateCalc();
 
-  el("toggleInRegPwBtn")?.addEventListener("click", () => togglePw("inRegPassword", "toggleInRegPwBtn"));
+  if (state.user && state.user.role === "shohibul") {
+    const subBtn = el("inlineRegisterForm")?.querySelector('button[type="submit"]');
+    if (subBtn) subBtn.textContent = "Konfirmasi & Aktifkan Paket";
+  }
 
-  el("inlineRegisterForm").addEventListener("submit", async (e) => {
+  el("inlineRegisterForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = el("inlineRegMsg");
     box.classList.add("hidden");
@@ -1482,21 +1495,23 @@ async function renderDaftarProgram() {
     const qty = Math.max(1, Number(el("inRegQty").value || 1));
     const targetAmount = qty * UNIT_PRICE;
     try {
-      const res = await apiPost("auth.register", {
-        full_name: el("inRegFullName").value,
-        website: el("inRegWebsite")?.value || "",
-        phone: el("inRegPhone").value.trim(),
-        email: el("inRegEmail")?.value.trim() || "",
-        password: el("inRegPassword")?.value || "",
-        program_id: pkg === "kambing" ? "PRG-KAMBING-2027" : "PRG-LIMOSIN-2027",
-        target_amount: targetAmount
-      });
-      box.className = "alert alert-info";
-      box.textContent = `${res.message} Kode: ${res.shohibul_code} · Target: ${fmtRp(targetAmount)}`;
-      box.classList.remove("hidden");
-      e.target.reset();
-      populateQtyOptions("sapi");
-      updateCalc();
+      if (state.user && state.user.role === "shohibul") {
+        const selRes = await apiPost("program.select", {
+          program_id: pkg === "kambing" ? "PRG-KAMBING-2027" : "PRG-LIMOSIN-2027",
+          qty
+        });
+        state.user = { ...(state.user || {}), ...(selRes.user || {}) };
+        state.balance = selRes.balance || state.balance;
+        state.myDepositsCache = null;
+        state._mineCacheTs = 0;
+        renderHero();
+        box.className = "alert alert-info";
+        box.textContent = `${selRes.message} Target: ${fmtRp(selRes.balance?.target_amount || targetAmount)}`;
+        box.classList.remove("hidden");
+        setTimeout(() => showView("tabungan-anda"), 700);
+        return;
+      }
+      openAuthModal("register");
     } catch (err) {
       box.className = "alert alert-err";
       box.textContent = err.message;
@@ -1584,6 +1599,18 @@ async function renderTabunganAnda() {
     `;
   }).join("");
 
+  const hasActivePkg = String(state.user.package_validated || "").toLowerCase() === "yes" || Number(bal.verified_balance || 0) > 0 || (Array.isArray(data.deposits) && data.deposits.length > 0);
+  const isNewShohibul = isShohibul && !hasActivePkg;
+  const emptySavingsBanner = isNewShohibul ? `
+    <div class="card" style="background:linear-gradient(135deg,#f7f3e8 0%,#eef5f1 100%);border:1px solid #d5c599;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div>
+        <h3 class="card-title" style="margin:0 0 4px;color:#123c31;">Anda belum memiliki tabungan qurban</h3>
+        <p class="card-desc" style="margin:0;">Silakan pilih paket tabungan qurban Anda terlebih dahulu untuk memulai setoran bersama Majelis Ta'lim Al Jabbar.</p>
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" onclick="showView('daftar-program')">Pilih Paket Tabungan Qurban</button>
+    </div>
+  ` : "";
+
   el("viewTabunganAnda").innerHTML = `
     <div class="section-head">
       <div>
@@ -1591,6 +1618,8 @@ async function renderTabunganAnda() {
         <p class="section-sub">Rekap dana tersetor, kekurangan setoran, riwayat penyetoran, dan bukti kwitansi resmi.</p>
       </div>
     </div>
+
+    ${emptySavingsBanner}
 
     <div class="grid-3" style="margin-bottom:16px;">
       <div class="kpi-box"><div class="kpi-label">Dana Tersetor (Terverifikasi)</div><div class="kpi-val">${fmtRp(bal.verified_balance)}</div></div>
@@ -1984,7 +2013,7 @@ async function renderLaporan() {
     : realizations.filter((r) => r.category === state.realizationCatFilter);
 
   const participantRows = filteredParticipants.map((p, idx) => {
-    const tgt = CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+    const tgt = Number(p.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
     const paid = Number(p.verified_total || 0);
     const rem = Math.max(tgt - paid, 0);
     const pPct = Math.min(Math.round((paid / tgt) * 1000) / 10, 100);
@@ -2350,7 +2379,7 @@ async function renderAdmin(forceFresh = false) {
     return `
     <tr class="shb-row" data-search="${esc(((x.full_name || "") + " " + (x.shohibul_code || "") + " " + (x.group_label || "") + " " + (x.username || "") + " " + (x.email || "") + " " + (x.address || "") + " " + getPkgLabel(x._pkg)).toLowerCase())}">
       <td>${idx + 1}</td>
-      <td><strong>${esc(x.full_name)}</strong><div class="row-sub">${esc(x.shohibul_code)} · @${esc(x.username || "-")}</div></td>
+      <td><button type="button" onclick="openShohibulDetail('${esc(x.shohibul_id)}')" style="background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:#123c31;font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(18,60,49,0.28);text-underline-offset:3px;" title="Lihat rincian data diri">${esc(x.full_name)}</button><div class="row-sub">${esc(x.shohibul_code)} · @${esc(x.username || "-")}</div></td>
       <td>
         <div>${esc(x.phone || "—")}</div>
         ${x.email ? `<div class="row-sub">${esc(x.email)}</div>` : ""}
@@ -2371,7 +2400,7 @@ async function renderAdmin(forceFresh = false) {
   const userRows = q.pending_users.map((u) => `
     <div class="row-item">
       <div class="row-main">
-        <div class="row-title">${esc(u.full_name)}</div>
+        <div class="row-title"><button type="button" onclick="openPendingUserDetail('${esc(u.user_id)}')" style="background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:#123c31;font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(18,60,49,0.28);text-underline-offset:3px;" title="Lihat rincian data pendaftar">${esc(u.full_name)}</button></div>
         <div class="row-sub">WA: ${esc(u.phone)}${u.email ? ` · Email: ${esc(u.email)}` : ""}</div>
         <div class="actions-inline">
           <button class="btn btn-primary btn-sm" type="button" onclick="approveUser('${esc(u.user_id)}')">Terima</button>
@@ -2390,7 +2419,7 @@ async function renderAdmin(forceFresh = false) {
     return `
     <div class="row-item">
       <div class="row-main">
-        <div class="row-title">${esc(d.full_name)} (${esc(d.shohibul_code)})</div>
+        <div class="row-title"><button type="button" onclick="openShohibulDetail('${esc(d.shohibul_id)}')" style="background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:#123c31;font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(18,60,49,0.28);text-underline-offset:3px;" title="Lihat rincian data diri Shohibul">${esc(d.full_name)}</button> <span class="row-sub" style="font-weight:500;">(${esc(d.shohibul_code)})</span></div>
         <div class="row-sub">${esc(d.deposit_id)} · ${esc(d.payment_method)} ${esc(d.destination_bank || "")} · Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>
         ${d.notes ? `<div class="row-sub" style="margin-top:2px;">Catatan: ${esc(d.notes)}</div>` : ""}
         <div class="actions-inline" style="flex-wrap:wrap;margin-top:8px;">
@@ -2773,12 +2802,21 @@ async function renderAdmin(forceFresh = false) {
   }
 
   const admParticipantCount = participants.length;
-  const admTargetAll = Math.max(admParticipantCount * CONFIG.DEFAULT_TARGET_PER_SHOHIBUL, CONFIG.DEFAULT_TARGET_PER_SHOHIBUL);
-  const admCollected = (allRes?.deposits || [])
+  const admTargetSum = participants.reduce((sum, x) => sum + (Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL), 0);
+  const admTargetAll = Math.max(admTargetSum, CONFIG.DEFAULT_TARGET_PER_SHOHIBUL);
+  const repSummary = state.reportCache?.summary || state.publicSummaryCache?.summary || null;
+  const depCollectedRaw = (allRes?.deposits || [])
     .filter((d) => d && d.status === "verified" && !d.deleted_at)
     .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+  const admCollected = repSummary && Number(repSummary.total_verified_savings) >= 0
+    ? Number(repSummary.total_verified_savings)
+    : depCollectedRaw;
   const admRealized = (realizations || [])
+    .filter((r) => r && !r.deleted_at && r.direction === "credit_out" && r.category !== "operasional")
     .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  const admOperational = (realizations || [])
+    .filter((r) => r && !r.deleted_at && r.category === "operasional")
+    .reduce((sum, r) => sum + (r.direction === "debit_in" ? Number(r.amount || 0) : -Number(r.amount || 0)), 0);
   const admAmanah = Math.max(admCollected - admRealized, 0);
   const admShortfall = Math.max(admTargetAll - admCollected, 0);
   const admPctCollected = Math.min(Math.round((admCollected / admTargetAll) * 1000) / 10, 100);
@@ -2803,7 +2841,7 @@ async function renderAdmin(forceFresh = false) {
       <div class="kpi-box kpi-gold">
         <div class="kpi-label">2. Total Realisasi Dana</div>
         <div class="kpi-val">${fmtRp(admRealized)}</div>
-        <div class="kpi-note">${admPctRealOfCol}% dari dana terkumpul</div>
+        <div class="kpi-note">${admPctRealOfCol}% dari dana terkumpul${admOperational > 0 ? ` · Ops: ${fmtRp(admOperational)}` : ""}</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">3. Saldo Tabungan Amanah</div>
@@ -3020,6 +3058,137 @@ window.quickResetAccountPassword = async (userId, username, fullName) => {
   }
 };
 
+window.openPendingUserDetail = (userId) => {
+  const q = state.adminQueueCache || state.adminDataCache?.q || {};
+  const u = (q.pending_users || []).find((item) => item.user_id === userId);
+  if (!u) return;
+  const body = el("shbDetailBody");
+  if (!body) return;
+
+  const phoneRaw = String(u.phone || "").trim();
+  const phoneDigits = phoneRaw.replace(/\D/g, "");
+  const waDigits = phoneDigits.startsWith("0") ? "62" + phoneDigits.slice(1) : phoneDigits;
+  const email = String(u.email || "").trim();
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const waHtml = waDigits.length >= 9
+    ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>${esc(phoneRaw)}</span><a href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:12px;">Chat WA</a></div>`
+    : `<span class="row-sub">Belum diisi</span>`;
+  const emailHtml = emailValid
+    ? `<a href="mailto:${esc(email)}" style="color:#164e3e;text-decoration:underline;">${esc(email)}</a>`
+    : (email ? esc(email) : `<span class="row-sub">Belum diisi</span>`);
+
+  const rowStyle = "display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--border,#e5e1d6);font-size:13.5px;";
+  const lblStyle = "color:var(--muted,#5c6862);min-width:130px;flex-shrink:0;";
+  const valStyle = "text-align:right;color:var(--text,#1c2421);word-break:break-word;";
+
+  body.innerHTML = `
+    <div style="background:var(--surface-soft,#f2efe6);border:1px solid var(--border,#e5e1d6);border-radius:12px;padding:14px 16px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#123c31;">${esc(u.full_name)}</div>
+          <div class="row-sub" style="margin-top:2px;">Pendaftar Baru · ${esc(formatWibTimestamp(u.created_at, ""))}</div>
+        </div>
+        <span class="badge b-pending">Menunggu Persetujuan</span>
+      </div>
+    </div>
+
+    <div>
+      <div style="${rowStyle}"><span style="${lblStyle}">1. Nama Lengkap</span><strong style="${valStyle}">${esc(u.full_name || "—")}</strong></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">2. No. WhatsApp</span><div style="${valStyle}">${waHtml}</div></div>
+      <div style="${rowStyle};border-bottom:0;"><span style="${lblStyle}">3. Email</span><div style="${valStyle}">${emailHtml}</div></div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--border,#e5e1d6);">
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeShohibulDetail()">Tutup</button>
+      <button class="btn btn-danger btn-sm" type="button" onclick="closeShohibulDetail(); deletePendingUser('${esc(u.user_id)}')">Hapus</button>
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeShohibulDetail(); rejectUser('${esc(u.user_id)}')">Tolak</button>
+      <button class="btn btn-primary btn-sm" type="button" onclick="closeShohibulDetail(); approveUser('${esc(u.user_id)}')">Terima</button>
+    </div>
+  `;
+
+  el("shohibulDetailModal")?.classList.remove("hidden");
+};
+
+window.closeShohibulDetail = () => {
+  el("shohibulDetailModal")?.classList.add("hidden");
+};
+
+window.openShohibulDetail = (shohibulId) => {
+  const x = (adminCache.participants || []).find((p) => p.shohibul_id === shohibulId);
+  if (!x) return;
+  const body = el("shbDetailBody");
+  if (!body) return;
+
+  const phoneRaw = String(x.phone || "").trim();
+  const phoneDigits = phoneRaw.replace(/\D/g, "");
+  const waDigits = phoneDigits.startsWith("0") ? "62" + phoneDigits.slice(1) : phoneDigits;
+  const email = String(x.email || "").trim();
+  const address = String(x.address || "").trim();
+  const isComplete = Boolean(String(x.full_name || "").trim() && phoneRaw && email && address);
+
+  const pid = String(x.program_id || "").toUpperCase();
+  const grp = String(x.group_label || "").trim();
+  const isKambing = pid.includes("KAMBING") || grp.toLowerCase().includes("kambing");
+  const pkgLabel = isKambing ? "Paket Kambing" : "Paket Sapi";
+
+  const st = String(x.account_status || "active").toLowerCase();
+  const stLabel = st === "active" ? "Aktif"
+    : st === "awaiting_email_verification" ? "Menunggu Verifikasi Email"
+    : st === "pending" ? "Pending"
+    : st === "rejected" ? "Ditolak" : st;
+  const stCls = st === "active" ? "b-verified" : st === "rejected" ? "b-rejected" : "b-pending";
+
+  const targetAmt = Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+  const allDeps = state.adminDataCache?.allRes?.deposits || [];
+  const verifiedTotal = allDeps
+    .filter((d) => d && d.shohibul_id === x.shohibul_id && d.status === "verified" && !d.deleted_at)
+    .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+  const pct = targetAmt > 0 ? Math.min(Math.round((verifiedTotal / targetAmt) * 1000) / 10, 100) : 0;
+
+  const waHtml = waDigits.length >= 9
+    ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>${esc(phoneRaw)}</span><a href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:12px;">Chat WA</a></div>`
+    : `<span class="row-sub">Belum diisi</span>`;
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const emailHtml = emailValid
+    ? `<a href="mailto:${esc(email)}" style="color:#164e3e;text-decoration:underline;">${esc(email)}</a>`
+    : (email ? esc(email) : `<span class="row-sub">Belum diisi</span>`);
+  const addrHtml = address ? esc(address) : `<span class="row-sub">Belum diisi</span>`;
+
+  const rowStyle = "display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid var(--border,#e5e1d6);font-size:13.5px;";
+  const lblStyle = "color:var(--muted,#5c6862);min-width:130px;flex-shrink:0;";
+  const valStyle = "text-align:right;color:var(--text,#1c2421);word-break:break-word;";
+
+  body.innerHTML = `
+    <div style="background:var(--surface-soft,#f2efe6);border:1px solid var(--border,#e5e1d6);border-radius:12px;padding:14px 16px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#123c31;">${esc(x.full_name)}</div>
+          <div class="row-sub" style="margin-top:2px;">${esc(x.shohibul_code || "-")} · <code>@${esc(x.username || "-")}</code></div>
+        </div>
+        <span class="badge ${isComplete ? "b-verified" : "b-pending"}">${isComplete ? "Data Lengkap" : "Data Belum Lengkap"}</span>
+      </div>
+    </div>
+
+    <div>
+      <div style="${rowStyle}"><span style="${lblStyle}">1. Nama Lengkap</span><strong style="${valStyle}">${esc(x.full_name || "—")}</strong></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">2. No. WhatsApp</span><div style="${valStyle}">${waHtml}</div></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">3. Email</span><div style="${valStyle}">${emailHtml}</div></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">4. Alamat Rumah</span><div style="${valStyle}">${addrHtml}</div></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">Kelompok &amp; Paket</span><div style="${valStyle}">${esc(grp || "—")} · <span class="badge ${isKambing ? "b-pending" : "b-verified"}">${esc(pkgLabel)}</span></div></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">Status Akun</span><div style="${valStyle}"><span class="badge ${stCls}">${esc(stLabel)}</span></div></div>
+      <div style="${rowStyle};border-bottom:0;"><span style="${lblStyle}">Progres Tabungan</span><div style="${valStyle}"><strong>${fmtRp(verifiedTotal)}</strong> / ${fmtRp(targetAmt)} <span class="row-sub">(${pct}%)</span></div></div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border,#e5e1d6);">
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeShohibulDetail()">Tutup</button>
+      <button class="btn btn-primary btn-sm" type="button" onclick="closeShohibulDetail(); openEditShohibul('${esc(x.shohibul_id)}')">Ubah Data</button>
+    </div>
+  `;
+
+  el("shohibulDetailModal")?.classList.remove("hidden");
+};
+
 window.openEditShohibul = (shohibulId) => {
   const x = (adminCache.participants || []).find((p) => p.shohibul_id === shohibulId);
   if (!x) return;
@@ -3071,7 +3240,15 @@ window.deleteRealization = async (realId) => {
 
 window.approveUser = async (userId) => {
   if (!confirm("Setujui dan aktifkan akun ini?")) return;
-  try { await apiPost("admin.approve_user", { user_id: userId }); renderAdmin(true); }
+  try {
+    const res = await apiPost("admin.approve_user", { user_id: userId });
+    if (res.email_sent) {
+      alert(`Akun disetujui!\nUsername: ${res.username}\nEmail verifikasi terkirim ke: ${res.email_to}`);
+    } else {
+      alert(`Akun disetujui (Username: ${res.username}), TETAPI email belum terkirim.\nAlasan: ${res.email_error || "Cek izin MailApp di Apps Script."}`);
+    }
+    renderAdmin(true);
+  }
   catch (err) { alert(err.message); }
 };
 
@@ -3256,7 +3433,7 @@ function init() {
   const openProfileDataModal = () => {
     if (!state.user) return;
     el("profileDropdown")?.classList.add("hidden");
-    el("mobileDrawer")?.classList.add("hidden");
+    toggleDrawer(false);
     el("pdFullName").value = state.user.full_name || "";
     el("pdPhone").value = state.user.phone || "";
     el("pdEmail").value = state.user.email || "";
@@ -3300,10 +3477,18 @@ function init() {
     }
   });
 
+  el("pdOpenChangePwBtn")?.addEventListener("click", () => {
+    closeProfileDataModal();
+    openChangePwModal();
+  });
   el("profileChangePwBtn").addEventListener("click", openChangePwModal);
   el("drawerChangePwBtn")?.addEventListener("click", openChangePwModal);
   el("closeChangePwModalBtn").addEventListener("click", closeChangePwModal);
 
+  el("closeShbDetailBtn")?.addEventListener("click", () => window.closeShohibulDetail());
+  el("shohibulDetailModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "shohibulDetailModal") window.closeShohibulDetail();
+  });
   el("closeEditShohibulBtn")?.addEventListener("click", () => el("editShohibulModal").classList.add("hidden"));
   el("editShohibulModal")?.addEventListener("click", (e) => {
     if (e.target.id === "editShohibulModal") el("editShohibulModal").classList.add("hidden");
@@ -3382,15 +3567,6 @@ function init() {
   });
   el("logoutBtn").addEventListener("click", handleLogout);
 
-  const togglePw = (inputId, btnId) => {
-    const inp = el(inputId);
-    const btn = el(btnId);
-    if (!inp || !btn) return;
-    const isHidden = inp.type === "password";
-    inp.type = isHidden ? "text" : "password";
-    btn.textContent = isHidden ? "Tutup" : "Lihat";
-  };
-
   el("toggleLoginPwBtn")?.addEventListener("click", () => togglePw("loginPassword", "toggleLoginPwBtn"));
   el("toggleRegPwBtn")?.addEventListener("click", () => togglePw("regPassword", "toggleRegPwBtn"));
   el("forgotPwBtn")?.addEventListener("click", () => {
@@ -3459,6 +3635,10 @@ function init() {
       });
       setAuthAlert(`${res.message} Kode: ${res.shohibul_code}`, "info");
       e.target.reset();
+      const rp = el("regPassword");
+      const rb = el("toggleRegPwBtn");
+      if (rp) rp.type = "password";
+      if (rb) { rb.textContent = "Lihat"; rb.setAttribute("aria-label", "Tampilkan password"); rb.setAttribute("aria-pressed", "false"); }
       showAuthForm("shohibul");
     } catch (err) { setAuthAlert(err.message, "err"); }
   });

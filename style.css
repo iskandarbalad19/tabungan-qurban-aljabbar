@@ -2341,7 +2341,10 @@ input:focus, select:focus, textarea:focus {
 
 .auth-split-right {
   position: relative;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  max-height: 92vh;
   border-top: 0;
   background: linear-gradient(180deg, #fffdf9 0%, #f7f3e8 100%);
 }
@@ -2406,6 +2409,8 @@ input:focus, select:focus, textarea:focus {
   padding: 13px 18px;
   font-size: 15px;
   font-weight: 700;
+  color: #fffdf9;
+  border: 0;
   background: linear-gradient(135deg, var(--emerald-800) 0%, var(--emerald-700) 100%);
   box-shadow: 0 6px 16px rgba(18, 60, 49, 0.22);
 }
@@ -2451,6 +2456,8 @@ input:focus, select:focus, textarea:focus {
     margin-top: -18px;
     border-radius: 26px 26px 26px 26px;
     padding: 24px 20px 26px;
+    max-height: none;
+    overflow: visible;
     box-shadow: 0 -8px 24px rgba(12, 38, 31, 0.14);
   }
 
@@ -2832,5 +2839,81 @@ input:focus, select:focus, textarea:focus {
     right: 12px;
     width: auto;
     max-width: none;
+  }
+}
+
+/* ---------- Package Card Animal Mockups (Close-Up Head Peek-In, Flipped Left) ---------- */
+.card.pkg-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 215px;
+}
+.pkg-card-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+.pkg-card-copy {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 45%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.pkg-mockup-wrap {
+  position: absolute;
+  right: -28px;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 46%;
+  max-width: 265px;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 100%);
+}
+.pkg-mockup-wrap.pkg-mockup-gold {
+  background: transparent;
+  border: 0;
+}
+.pkg-mockup-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  transform: scaleX(-1) scale(1.18) translateY(4%);
+  transform-origin: center top;
+  display: block;
+  transition: transform 0.25s ease;
+  filter: drop-shadow(-8px 6px 14px rgba(12, 38, 31, 0.14));
+}
+.pkg-card:hover .pkg-mockup-img {
+  transform: scaleX(-1) scale(1.22) translateY(3%);
+}
+@media (max-width: 560px) {
+  .card.pkg-card {
+    min-height: 185px;
+  }
+  .pkg-card-copy {
+    padding-right: 41%;
+  }
+  .pkg-mockup-wrap {
+    right: -20px;
+    width: 44%;
+    max-width: 175px;
+  }
+  .pkg-mockup-img {
+    transform: scaleX(-1) scale(1.2) translateY(6%);
   }
 }

@@ -55,7 +55,7 @@
               <div id="profileMeta" class="profile-meta"></div>
             </div>
             <div class="profile-divider"></div>
-            <button id="profileDataBtn" class="profile-item" type="button" role="menuitem">Kelengkapan Data Diri</button>
+            <button id="profileDataBtn" class="profile-item" type="button" role="menuitem">Profil &amp; Data Diri</button>
             <button id="profileChangePwBtn" class="profile-item" type="button" role="menuitem">Ubah Password</button>
             <button id="navLogoutBtn" class="profile-item profile-item-danger" type="button" role="menuitem">Keluar</button>
           </div>
@@ -100,8 +100,7 @@
       <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
     </nav>
     <button id="drawerLoginBtn" class="btn btn-primary" type="button">Masuk / Daftar</button>
-    <button id="drawerProfileDataBtn" class="btn btn-outline hidden" type="button">Kelengkapan Data Diri</button>
-    <button id="drawerChangePwBtn" class="btn btn-outline hidden" type="button">Ubah Password</button>
+    <button id="drawerProfileDataBtn" class="btn btn-outline hidden" type="button">Profil &amp; Data Diri</button>
     <button id="logoutBtn" class="btn btn-danger hidden" type="button">Keluar</button>
   </aside>
 
@@ -235,6 +234,10 @@
         <button class="btn btn-primary" type="submit">Simpan Data Diri</button>
       </form>
       <div id="profileDataMsg" class="hidden" style="margin-top:12px;"></div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border,#e5e1d6);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:13px;color:var(--muted,#5c6862);">Keamanan akun</span>
+        <button id="pdOpenChangePwBtn" class="btn btn-outline btn-sm" type="button">Ubah Password</button>
+      </div>
     </div>
   </div>
 
@@ -261,6 +264,16 @@
         <button class="btn btn-primary" type="submit">Simpan Password Baru</button>
       </form>
       <div id="changePwMsg" class="hidden" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="shohibulDetailModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="shbDetailTitle">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <h2 id="shbDetailTitle" class="card-title" style="margin:0;">Rincian Data Diri Shohibul</h2>
+        <button id="closeShbDetailBtn" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+      <div id="shbDetailBody" style="margin-top:14px;"></div>
     </div>
   </div>
 
