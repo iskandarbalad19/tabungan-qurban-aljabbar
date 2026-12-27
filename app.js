@@ -54,6 +54,11 @@ const state = {
 const el = (id) => document.getElementById(id);
 const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
+function isNewNwShohibul(user = state.user) {
+  if (!user || user.role !== "shohibul") return false;
+  return String(user.shohibul_code || "").toLowerCase().includes("nw");
+}
+
 function formatWibTimestamp(isoStr, fallbackDate = "") {
   const raw = String(isoStr || "").trim();
   if (raw) {
@@ -452,7 +457,9 @@ function syncNavState() {
     el("navAdminBtn").classList.toggle("hidden", !isAdmin);
     el("topProgramDropdown")?.classList.toggle("hidden", isAdmin);
     el("drawerProgramLabel")?.classList.toggle("hidden", isAdmin);
-    el("drawerDaftarBtn")?.classList.toggle("hidden", isAdmin);
+    const showDaftarProgram = !isAdmin && isNewNwShohibul();
+    el("topDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
+    el("drawerDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
     el("drawerTabunganBtn")?.classList.toggle("hidden", isAdmin);
     el("topLaporanBtn")?.classList.toggle("hidden", isAdmin);
     el("drawerLaporanBtn")?.classList.toggle("hidden", isAdmin);
@@ -463,6 +470,7 @@ function syncNavState() {
     el("navAdminBtn").classList.add("hidden");
     el("topProgramDropdown")?.classList.remove("hidden");
     el("drawerProgramLabel")?.classList.remove("hidden");
+    el("topDaftarBtn")?.classList.remove("hidden");
     el("drawerDaftarBtn")?.classList.remove("hidden");
     el("drawerTabunganBtn")?.classList.remove("hidden");
     el("topLaporanBtn")?.classList.remove("hidden");
@@ -1353,6 +1361,7 @@ async function renderDaftarProgram() {
       <div class="grid-3">${renderGroupsGridHtml(groups, true, pubErr)}</div>
     </div>
 
+    ${state.user && state.user.role === "shohibul" && !isNewNwShohibul() ? "" : `
     <div class="card" id="formulirPendaftaranCard">
       ${state.user && state.user.role === "shohibul" ? `
       <h3 class="card-title">Pilih Paket Tabungan Qurban Anda</h3>
@@ -1425,7 +1434,7 @@ async function renderDaftarProgram() {
         <button class="btn btn-gold" type="submit">Kirim Pendaftaran Shohibul</button>
       </form>
       <div id="inlineRegMsg" class="hidden" style="margin-top:12px;"></div>
-    </div>
+    </div>` }
   `;
 
   const UNIT_PRICE = 4000000;
@@ -1593,7 +1602,7 @@ async function renderTabunganAnda() {
   }).join("");
 
   const hasActivePkg = String(state.user.package_validated || "").toLowerCase() === "yes" || Number(bal.verified_balance || 0) > 0 || (Array.isArray(data.deposits) && data.deposits.length > 0);
-  const isNewShohibul = isShohibul && !hasActivePkg;
+  const isNewShohibul = isNewNwShohibul() && !hasActivePkg;
   const emptySavingsBanner = isNewShohibul ? `
     <div class="card" style="background:linear-gradient(135deg,#f7f3e8 0%,#eef5f1 100%);border:1px solid #d5c599;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
       <div>
