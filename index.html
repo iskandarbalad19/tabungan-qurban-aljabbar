@@ -7,9 +7,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=20261227" />
+  <link rel="stylesheet" href="style.css?v=2.8.7" />
 </head>
 <body>
+  <div class="canvas-mandalas" aria-hidden="true">
+    <img src="assets/mandala-islamic.png" alt="" class="canvas-mandala cm-1" decoding="async" />
+    <img src="assets/mandala-islamic.png" alt="" class="canvas-mandala cm-2" decoding="async" />
+    <img src="assets/mandala-islamic.png" alt="" class="canvas-mandala cm-3" decoding="async" />
+    <img src="assets/mandala-islamic.png" alt="" class="canvas-mandala cm-4" decoding="async" />
+    <img src="assets/mandala-islamic.png" alt="" class="canvas-mandala cm-5" decoding="async" />
+  </div>
   <header class="portal-nav no-print">
     <div class="nav-inner">
       <a href="#beranda" class="brand" data-nav="beranda">
@@ -106,8 +113,13 @@
   </aside>
 
   <section id="heroBanner" class="hero-banner no-print">
-    <div class="hero-mandala" aria-hidden="true">
-      <img src="assets/mandala-islamic.png" alt="" class="hero-mandala-img" />
+    <div class="hero-animals" aria-hidden="true">
+      <div class="hero-animal-crop hero-animal-sapi">
+        <img src="assets/sapi.png" alt="" class="hero-animal-img" decoding="async" />
+      </div>
+      <div class="hero-animal-crop hero-animal-kambing">
+        <img src="assets/kambing.png" alt="" class="hero-animal-img" decoding="async" />
+      </div>
     </div>
     <div class="hero-inner" id="heroContent"></div>
   </section>
@@ -120,7 +132,28 @@
     <section id="viewAdmin" class="hidden"></section>
   </main>
 
-  <div id="authModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <div id="authModal" class="modal-backdrop hidden no-print auth-warm-mode" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-warm-mandalas" aria-hidden="true">
+      <img src="assets/mandala-islamic.png" alt="" class="awm awm-1" decoding="async" />
+      <img src="assets/mandala-islamic.png" alt="" class="awm awm-2" decoding="async" />
+      <img src="assets/mandala-islamic.png" alt="" class="awm awm-3" decoding="async" />
+      <img src="assets/mandala-islamic.png" alt="" class="awm awm-4" decoding="async" />
+      <img src="assets/mandala-islamic.png" alt="" class="awm awm-5" decoding="async" />
+    </div>
+    <aside class="auth-warm-quote" aria-label="Kutipan QS. Al-Kautsar ayat 1 sampai 2">
+      <div class="awq-ref">QS. Al-Kautsar [108]: 1–2</div>
+      <p class="awq-arab" lang="ar" dir="rtl">إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ ﴿١﴾ فَصَلِّ لِرَبِّكَ وَانْحَرْ ﴿٢﴾</p>
+      <p class="awq-latin">Innā a‘ṭainākal-kauṡar. Faṣalli lirabbika wanḥar.</p>
+      <p class="awq-trans">“Sesungguhnya Kami telah memberikan kepadamu nikmat yang banyak. Maka dirikanlah salat karena Tuhanmu; dan berqurbanlah.”</p>
+    </aside>
+    <div class="auth-warm-animals" aria-hidden="true">
+      <img src="assets/sapi_duduk.png" alt="" class="auth-animal-sapi" decoding="async" />
+      <img src="assets/kambing_duduk.png" alt="" class="auth-animal-kambing" decoding="async" />
+    </div>
+    <div class="auth-warm-topbar">
+      <img src="assets/logo-aljabbar.png" alt="Logo Majelis Ta'lim Al Jabbar" class="auth-warm-topbar-logo" />
+      <span>Majelis Ta'lim Al Jabbar <span class="auth-warm-sep">—</span> Tabungan Qurban 1448 H / 2027 M</span>
+    </div>
     <div class="auth-split-shell">
       <div class="auth-split-left">
         <div class="auth-mandala" aria-hidden="true">
@@ -166,6 +199,7 @@
           </div>
           <button class="btn btn-primary" style="width:100%;" type="submit">Masuk</button>
           <p class="auth-switch-text">Belum punya akun? <button id="gotoRegisterLink" class="auth-link-btn" type="button">Daftar di Sini</button></p>
+          <a href="https://wa.me/6281318531247?text=Assalamu'alaikum%20Admin%2C%20saya%20butuh%20bantuan%20login%20Tabungan%20Qurban%20Al%20Jabbar." target="_blank" rel="noopener noreferrer" class="auth-warm-wa">Hubungi Admin WA</a>
         </form>
 
         <div id="forgotPwPanel" class="alert alert-warn hidden" style="margin-top:12px;">
@@ -175,6 +209,7 @@
         </div>
 
         <form id="registerForm" class="hidden">
+          <button id="backToLoginTopBtn" class="auth-back-login-btn" type="button">← Kembali ke Login</button>
           <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true"><label for="regWebsite">Jangan diisi</label><input id="regWebsite" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
           <div class="alert alert-warn" style="margin-bottom:12px;">
             Aturan: <strong>1 akun 1 nama</strong>. Akun diaktifkan setelah verifikasi/persetujuan Admin Panitia. Akun Admin tidak dibuat melalui registrasi publik.
@@ -372,6 +407,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=20261227"></script>
+  <script src="app.js?v=2.8.7"></script>
 </body>
 </html>

@@ -870,8 +870,8 @@ function renderHero() {
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
-          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">QS. AL-KAUTSAR [108]: 1–2</div>
+          <div style="background:rgba(27,58,51,0.94);border:1px solid rgba(212,175,55,0.48);box-shadow:0 10px 24px -10px rgba(2,44,34,0.3);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#f4ebd0;margin-bottom:8px;">QS. AL-KAUTSAR [108]: 1–2</div>
             <div dir="rtl" lang="ar" style="font-size:20px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
               إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ ۝ فَصَلِّ لِرَبِّكَ وَانْحَرْ
             </div>
@@ -883,8 +883,8 @@ function renderHero() {
             </div>
           </div>
 
-          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">QS. AL-AN‘ĀM [6]: 162</div>
+          <div style="background:rgba(27,58,51,0.94);border:1px solid rgba(212,175,55,0.48);box-shadow:0 10px 24px -10px rgba(2,44,34,0.3);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#f4ebd0;margin-bottom:8px;">QS. AL-AN‘ĀM [6]: 162</div>
             <div dir="rtl" lang="ar" style="font-size:19px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
               قُلْ إِنَّ صَلَاتِي وَنُسُكِي وَمَحْيَايَ وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ
             </div>
@@ -896,8 +896,8 @@ function renderHero() {
             </div>
           </div>
 
-          <div style="background:rgba(12,38,31,0.58);border:1px solid rgba(244,235,208,0.24);border-radius:14px;padding:14px 16px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--gold-300,#e2cb8b);margin-bottom:8px;">HR. BUKHARI NO. 1 &amp; MUSLIM NO. 1907</div>
+          <div style="background:rgba(27,58,51,0.94);border:1px solid rgba(212,175,55,0.48);box-shadow:0 10px 24px -10px rgba(2,44,34,0.3);border-radius:14px;padding:14px 16px;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#f4ebd0;margin-bottom:8px;">HR. BUKHARI NO. 1 &amp; MUSLIM NO. 1907</div>
             <div dir="rtl" lang="ar" style="font-size:19px;line-height:1.85;color:#fffdf9;font-family:'Traditional Arabic','Scheherazade New','Amiri',serif;text-align:right;margin-bottom:6px;">
               إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى
             </div>
@@ -910,8 +910,8 @@ function renderHero() {
           </div>
         </div>
 
-        <div style="font-size:12px;line-height:1.55;color:rgba(244,235,208,0.9);border-top:1px solid rgba(244,235,208,0.2);padding-top:10px;">
-          <strong>Catatan Sunnah:</strong> Niat cukup dihadirkan di dalam hati karena Allah Ta’ala tanpa lafazh khusus yang wajib diucapkan keras. Saat penyembelihan, disunnahkan membaca <em>Bismillāh, Allāhu Akbar</em> (HR. Bukhari &amp; Muslim) dan dapat ditambahkan doa penerimaan: <em>Allāhumma taqabbal minnā</em> (HR. Muslim no. 1967).
+        <div style="font-size:12.5px;line-height:1.6;color:#2f4f48;border-top:1px solid rgba(27,58,51,0.16);padding-top:10px;">
+          <strong style="color:#7a4224;">Catatan Sunnah:</strong> Niat cukup dihadirkan di dalam hati karena Allah Ta’ala tanpa lafazh khusus yang wajib diucapkan keras. Saat penyembelihan, disunnahkan membaca <em>Bismillāh, Allāhu Akbar</em> (HR. Bukhari &amp; Muslim) dan dapat ditambahkan doa penerimaan: <em>Allāhumma taqabbal minnā</em> (HR. Muslim no. 1967).
         </div>
       </div>
     `;
@@ -992,20 +992,49 @@ function renderHero() {
     `;
   }
 
+  const todayDates = getTodayDatesWib();
+  const cdInit = computeIdulAdhaCountdown();
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const heroCountdownHtml = `
+    <div id="idulAdhaCountdownCard" class="hero-countdown-card">
+      <div class="hero-cd-dates">
+        <span id="heroClockWib" class="hero-cd-kicker hero-cd-clock-inline" aria-live="off">${esc(new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()).replace(/\./g, ":") + " WIB")}</span>
+        <div class="hero-cd-masehi">${esc(todayDates.masehi)}</div>
+        <div class="hero-cd-hijri">${esc(todayDates.hijri)}</div>
+      </div>
+      <div class="hero-cd-target">
+        <div class="hero-cd-kicker">Menuju Idul Adha 1448 H / 2027 M</div>
+        <div id="cdBoxes" class="cd-boxes hero-cd-boxes">
+          ${cdInit.done
+            ? `<div class="cd-done">Taqabbalallahu minna wa minkum — Selamat Hari Raya Idul Adha 1448 H</div>`
+            : `
+              <div class="cd-box"><span id="cdDays" class="cd-num">${cdInit.days}</span><span class="cd-lbl">Hari</span></div>
+              <div class="cd-box"><span id="cdHours" class="cd-num">${pad2(cdInit.hours)}</span><span class="cd-lbl">Jam</span></div>
+              <div class="cd-box"><span id="cdMins" class="cd-num">${pad2(cdInit.minutes)}</span><span class="cd-lbl">Menit</span></div>
+              <div class="cd-box"><span id="cdSecs" class="cd-num">${pad2(cdInit.seconds)}</span><span class="cd-lbl">Detik</span></div>
+            `}
+        </div>
+        <div class="hero-cd-note">Perkiraan Kemenag RI: 17 Mei 2027 · KHGT Muhammadiyah: 16 Mei 2027.</div>
+      </div>
+    </div>
+  `;
+
   el("heroContent").innerHTML = `
-    <div>
-      <span class="hero-kicker">MAJELIS TA'LIM DAN DZIKIR ALJABBAR</span>
-      <p class="hero-greeting" style="margin:10px 0 4px;font-size:16px;font-weight:600;color:#fde68a;">${state.user ? `Assalamu'alaikum, ${esc(state.user.full_name)}, Ahlan wa Sahlan di layanan` : "Assalamu'alaikum, Ahlan wa Sahlan di layanan"}</p>
+    <div class="hero-left-col">
+      <p class="hero-greeting">${state.user ? `Assalamu'alaikum, ${esc(state.user.full_name)}, Ahlan wa Sahlan di layanan` : "Assalamu'alaikum, Ahlan wa Sahlan di layanan"}</p>
       <h1 class="hero-title">Program Tabungan Qurban 1448 H/2027 M</h1>
-      <p class="hero-desc">Mari persiapkan ibadah qurban dengan lebih mudah, bertahap, dan terencana. Pantau perkembangan tabungan, catat setiap setoran, serta akses informasi program qurban Anda melalui layanan ini.<br>Bersama, kita wujudkan niat berqurban dengan penuh keikhlasan dan amanah.</p>
+      <div class="hero-saldo-slot">${rightPanel}</div>
       ${state.user ? "" : `
       <div class="hero-cta-row">
         <button class="hero-cta-white" type="button" onclick="openAuthModal('register')">Daftar Sekarang</button>
         <button class="hero-cta-ghost" type="button" onclick="openAuthModal('shohibul')">Masuk Akun</button>
       </div>`}
     </div>
-    ${rightPanel}
+    <div class="hero-right-col">
+      ${heroCountdownHtml}
+    </div>
   `;
+  if (typeof startIdulAdhaCountdown === "function") startIdulAdhaCountdown();
 }
 
 
@@ -1094,7 +1123,7 @@ function getTodayDatesWib() {
     timeZone: "Asia/Jakarta"
   }).format(now);
   const hijri = formatHijriSafeId(now);
-  return { masehi, hijri };
+  return { masehi: String(masehi).replace(/^Minggu\b/, "Ahad"), hijri };
 }
 
 function computeIdulAdhaCountdown() {
@@ -1121,6 +1150,10 @@ function startIdulAdhaCountdown() {
     if (!wrap || state.activeView !== "beranda") {
       if (countdownTimerId) { clearInterval(countdownTimerId); countdownTimerId = null; }
       return;
+    }
+    const clockEl = el("heroClockWib");
+    if (clockEl) {
+      clockEl.textContent = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date()).replace(/\./g, ":") + " WIB";
     }
     const cd = computeIdulAdhaCountdown();
     if (cd.done) {
@@ -1190,35 +1223,7 @@ async function renderBeranda() {
   `;
   }).join("");
 
-  const todayDates = getTodayDatesWib();
-  const cdInit = computeIdulAdhaCountdown();
-  const pad2 = (n) => String(n).padStart(2, "0");
-
   el("viewBeranda").innerHTML = `
-    <div id="idulAdhaCountdownCard" class="card countdown-banner" style="margin-bottom:22px;">
-      <div class="countdown-top">
-        <div class="countdown-dates">
-          <div class="countdown-kicker">Hari Ini</div>
-          <div class="countdown-masehi">${esc(todayDates.masehi)}</div>
-          <div class="countdown-hijri">${esc(todayDates.hijri)}</div>
-        </div>
-        <div class="countdown-target">
-          <div class="countdown-kicker">Menuju Hari Raya Idul Adha 1448 H / 2027 M</div>
-          <div id="cdBoxes" class="cd-boxes">
-            ${cdInit.done
-              ? `<div class="cd-done">Taqabbalallahu minna wa minkum — Selamat Hari Raya Idul Adha 1448 H</div>`
-              : `
-                <div class="cd-box"><span id="cdDays" class="cd-num">${cdInit.days}</span><span class="cd-lbl">Hari</span></div>
-                <div class="cd-box"><span id="cdHours" class="cd-num">${pad2(cdInit.hours)}</span><span class="cd-lbl">Jam</span></div>
-                <div class="cd-box"><span id="cdMins" class="cd-num">${pad2(cdInit.minutes)}</span><span class="cd-lbl">Menit</span></div>
-                <div class="cd-box"><span id="cdSecs" class="cd-num">${pad2(cdInit.seconds)}</span><span class="cd-lbl">Detik</span></div>
-              `}
-          </div>
-          <div class="countdown-note">Acuan perkiraan Kalender Kemenag RI: Senin, 17 Mei 2027 (KHGT Muhammadiyah: Minggu, 16 Mei 2027). Ketetapan resmi menunggu sidang isbat.</div>
-        </div>
-      </div>
-    </div>
-
     <div class="card beranda-intro-card" style="margin-bottom:22px;">
       <span class="pkg-badge" style="margin-bottom:10px;">Program Tabungan Qurban</span>
       <h2 class="card-title" style="font-size:22px;margin-bottom:10px;">Mari Persiapkan Qurban dengan Hati yang Ikhlas</h2>
@@ -1261,17 +1266,6 @@ async function renderBeranda() {
     </div>
     <div class="grid-2" style="margin-bottom:26px;">${pkgCards}</div>
 
-    <div class="card">
-      <div class="section-head" style="margin-bottom:12px;">
-        <div>
-          <h3 class="card-title" style="margin:0;">Kelompok Qurban Kolektif Sapi ${groups.length ? "(" + groups.length + " Kelompok)" : ""}</h3>
-          <p class="section-sub">${openGroups.length ? "Masih tersedia slot kosong — silakan segera mendaftar sebagai Shohibul Qurban." : (groups.length ? "Seluruh kelompok sapi saat ini sudah penuh." : "Data kelompok diambil langsung dari database.")}</p>
-        </div>
-        ${openGroups.length ? `<button class="btn btn-gold btn-sm" type="button" onclick="goToRegisterForm()">Daftar Sekarang</button>` : ""}
-      </div>
-      <div class="grid-3">${renderGroupsGridHtml(groups, true, pubErr)}</div>
-    </div>
-
     <div class="section-head">
       <div>
         <h2 class="section-title">Transparansi Dana</h2>
@@ -1287,9 +1281,9 @@ async function renderBeranda() {
     </div>
 
     <div class="card beranda-closing-card" style="margin-top:26px;">
-      <h3 class="card-title" style="color:#fff;margin-bottom:8px;">Mari Menabung, Mari Berqurban</h3>
-      <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:rgba(255,255,255,0.92);">Jadikan niat baik tahun ini sebagai langkah nyata untuk berqurban pada Idul Adha mendatang. Pantau perkembangan tabungan, catat setiap setoran, dan nikmati kemudahan memperoleh informasi melalui aplikasi Tabungan Qurban Al Jabbar. Semoga Allah SWT memberikan kelapangan rezeki, kemudahan dalam setiap ikhtiar, serta menerima niat dan amal ibadah qurban kita.</p>
-      <p style="margin:0 0 16px;font-size:14.5px;font-weight:700;color:#fde68a;">Menabung dengan niat, Berqurban dengan ikhlas.</p>
+      <h3 class="card-title" style="margin-bottom:8px;">Mari Menabung, Mari Berqurban</h3>
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.6;">Jadikan niat baik tahun ini sebagai langkah nyata untuk berqurban pada Idul Adha mendatang. Pantau perkembangan tabungan, catat setiap setoran, dan nikmati kemudahan memperoleh informasi melalui aplikasi Tabungan Qurban Al Jabbar. Semoga Allah SWT memberikan kelapangan rezeki, kemudahan dalam setiap ikhtiar, serta menerima niat dan amal ibadah qurban kita.</p>
+      <p class="beranda-tagline" style="margin:0 0 16px;font-size:14.5px;font-weight:700;">Menabung dengan niat, Berqurban dengan ikhlas.</p>
       <div class="actions-inline">
         ${state.user
           ? (state.user.role !== "shohibul"
@@ -1298,7 +1292,7 @@ async function renderBeranda() {
           : `<button class="btn btn-gold" type="button" onclick="goToRegisterForm()">Mulai Menabung Sekarang</button>`
         }
       </div>
-      <div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,0.78);"><em>Majelis Ta’lim dan Dzikir Al Jabbar — Bersama mewujudkan qurban yang tertib, amanah, dan bermanfaat bagi sesama.</em></div>
+      <div class="beranda-closing-note" style="margin-top:12px;font-size:12px;"><em>Majelis Ta’lim dan Dzikir Al Jabbar — Bersama mewujudkan qurban yang tertib, amanah, dan bermanfaat bagi sesama.</em></div>
     </div>
   `;
   startIdulAdhaCountdown();
@@ -1901,32 +1895,50 @@ window.printReceiptOnly = (areaId) => {
   setTimeout(cleanup, 1500);
 };
 
+function buildRadialSectorPath(pct, cx = 70, cy = 70, r = 61) {
+  const clamped = Math.max(0, Math.min(Number(pct) || 0, 100));
+  if (clamped <= 0) return "";
+  if (clamped >= 100) {
+    return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} Z`;
+  }
+  const rad = ((clamped / 100) * 360 - 90) * (Math.PI / 180);
+  const x = cx + r * Math.cos(rad);
+  const y = cy + r * Math.sin(rad);
+  const largeArc = clamped > 50 ? 1 : 0;
+  return `M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 ${largeArc} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`;
+}
+
 function buildRadialCard(opts) {
   const pct = Math.max(0, Math.min(Number(opts.pct) || 0, 100));
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - pct / 100);
-  const gradId = "rg_" + opts.id;
+  const safeId = String(opts.id || "item").replace(/[^a-zA-Z0-9_-]/g, "");
+  const gradId = "rg_" + safeId;
+  const shadowId = "rs_" + safeId;
+  const trackGradId = "rt_" + safeId;
   return `
     <div class="radial-card">
       <div class="radial-svg-wrap">
-        <svg viewBox="0 0 128 128" class="radial-svg" aria-label="${esc(opts.label)}: ${pct}%">
+        <svg viewBox="0 0 140 140" class="radial-svg" aria-label="${esc(opts.label)}: ${pct}%">
           <defs>
             <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="${opts.colorStart}" />
               <stop offset="100%" stop-color="${opts.colorEnd}" />
             </linearGradient>
+            <linearGradient id="${trackGradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#dfe6e4" />
+              <stop offset="100%" stop-color="#eef3f1" />
+            </linearGradient>
+            <filter id="${shadowId}" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.18" />
+            </filter>
           </defs>
-          <circle cx="64" cy="64" r="${r}" fill="none" stroke="${opts.track || '#e2e8f0'}" stroke-width="11" />
-          <circle class="radial-progress" cx="64" cy="64" r="${r}" fill="none" stroke="url(#${gradId})" stroke-width="11"
-            stroke-linecap="round"
-            stroke-dasharray="${c.toFixed(2)}"
-            stroke-dashoffset="${c.toFixed(2)}"
-            data-target-offset="${offset.toFixed(2)}"
-            transform="rotate(-90 64 64)" />
+          <circle cx="70" cy="70" r="49" fill="none" stroke="url(#${trackGradId})" stroke-width="14" />
+          <circle cx="70" cy="70" r="55.5" fill="none" stroke="rgba(15,23,42,0.06)" stroke-width="1" />
+          <circle cx="70" cy="70" r="42.5" fill="none" stroke="rgba(15,23,42,0.09)" stroke-width="1" />
+          <path class="radial-sector" d="" fill="url(#${gradId})" data-target-pct="${pct}" />
+          <circle class="radial-core" cx="70" cy="70" r="43" fill="url(#${gradId})" filter="url(#${shadowId})" />
         </svg>
         <div class="radial-center">
-          <span class="radial-pct" data-target-pct="${pct}" style="color:${opts.textColor};">0%</span>
+          <span class="radial-pct" data-target-pct="${pct}">0%</span>
         </div>
       </div>
       <div class="radial-meta">
@@ -2119,8 +2131,8 @@ async function renderLaporan() {
           pct: pctAmanahOfCollected,
           sub: `${pctAmanahOfTarget}% dari target · sisa dana kas`,
           colorStart: "#0f766e",
-          colorEnd: "#2dd4bf",
-          textColor: "#115e59"
+          colorEnd: "#14b8a6",
+          textColor: "#ffffff"
         })}
         ${buildRadialCard({
           id: "shortfall",
@@ -2129,8 +2141,8 @@ async function renderLaporan() {
           pct: pctShortfall,
           sub: "akumulasi sisa target Shohibul",
           colorStart: "#475569",
-          colorEnd: "#94a3b8",
-          textColor: "#334155"
+          colorEnd: "#64748b",
+          textColor: "#ffffff"
         })}
       </div>
     </div>
@@ -2202,34 +2214,30 @@ async function renderLaporan() {
   animateRadialCharts();
 }
 
-function animateRadialCharts() {
-  const rings = document.querySelectorAll("#viewLaporan .radial-progress");
-  const nums = document.querySelectorAll("#viewLaporan .radial-pct");
-  if (!rings.length) return;
+function animateRadialCharts(root = document) {
+  const cards = root.querySelectorAll(".radial-card");
+  if (!cards.length) return;
 
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduceMotion) {
-    rings.forEach((circle) => { circle.style.strokeDashoffset = circle.dataset.targetOffset; });
-    nums.forEach((elNum) => { elNum.textContent = (elNum.dataset.targetPct || "0") + "%"; });
+    cards.forEach((card) => {
+      const sector = card.querySelector(".radial-sector");
+      const num = card.querySelector(".radial-pct");
+      const raw = (num && num.dataset.targetPct) || (sector && sector.dataset.targetPct) || "0";
+      if (sector) sector.setAttribute("d", buildRadialSectorPath(Number(raw)));
+      if (num) num.textContent = raw + "%";
+    });
     return;
   }
 
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      rings.forEach((circle, idx) => {
-        circle.style.transitionDelay = (idx * 90) + "ms";
-        circle.style.strokeDashoffset = circle.dataset.targetOffset;
-      });
-    });
-  });
-
-  const duration = 1000;
-  nums.forEach((elNum, idx) => {
-    const raw = elNum.dataset.targetPct || "0";
+  const duration = 1050;
+  cards.forEach((card, idx) => {
+    const sector = card.querySelector(".radial-sector");
+    const num = card.querySelector(".radial-pct");
+    const raw = (num && num.dataset.targetPct) || (sector && sector.dataset.targetPct) || "0";
     const target = Number(raw);
     const hasDecimal = raw.includes(".");
-    const delay = idx * 90;
-    const startTime = performance.now() + delay;
+    const startTime = performance.now() + idx * 90;
 
     const tick = (now) => {
       if (now < startTime) {
@@ -2239,7 +2247,8 @@ function animateRadialCharts() {
       const progress = Math.min((now - startTime) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const val = target * eased;
-      elNum.textContent = (progress < 1 ? (hasDecimal ? val.toFixed(1) : Math.round(val)) : raw) + "%";
+      if (sector) sector.setAttribute("d", buildRadialSectorPath(progress < 1 ? val : target));
+      if (num) num.textContent = (progress < 1 ? (hasDecimal ? val.toFixed(1) : Math.round(val)) : raw) + "%";
       if (progress < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -2966,6 +2975,7 @@ async function renderAdmin(forceFresh = false) {
         password: el("newAdminPassword").value
       };
       await apiPost("master.create_admin", payload);
+      state.adminDataCache = null;
       box.className = "alert alert-info";
       box.innerHTML = `Akun Admin <strong>${esc(payload.full_name)}</strong> (<code>${esc(payload.username)}</code>) berhasil dibuat dan langsung aktif.`;
       box.classList.remove("hidden");
@@ -2979,13 +2989,15 @@ async function renderAdmin(forceFresh = false) {
 }
 
 window.setAdminTab = (tab) => {
+  if (state.adminTab === tab && state.adminDataCache) return;
   state.adminTab = tab;
-  renderAdmin(true);
+  renderAdmin(false);
 };
 
 window.setAdminSubTab = (sub) => {
+  if (state.adminSubTab === sub && state.adminDataCache) return;
   state.adminSubTab = sub;
-  renderAdmin(true);
+  renderAdmin(false);
 };
 
 window.copyResetPw = async (btn) => {
@@ -3332,7 +3344,18 @@ function openLoginGate() {
   syncBottomNavRole();
 }
 
+function initHeroAnimalFallback() {
+  document.querySelectorAll(".hero-animal-img").forEach((img) => {
+    const hideContainer = () => {
+      if (img.parentElement) img.parentElement.style.display = "none";
+    };
+    img.addEventListener("error", hideContainer, { once: true });
+    if (img.complete && img.naturalWidth === 0) hideContainer();
+  });
+}
+
 function init() {
+  initHeroAnimalFallback();
   initNotifBell();
   syncBottomNavRole();
   ensureBanksLoaded();
@@ -3545,6 +3568,9 @@ function init() {
     el("forgotPwPanel")?.classList.add("hidden");
     el("authAlert")?.classList.add("hidden");
     showAuthForm("register");
+  });
+  el("backToLoginTopBtn")?.addEventListener("click", () => {
+    el("gotoLoginLink")?.click();
   });
   el("gotoLoginLink")?.addEventListener("click", () => {
     el("authAlert")?.classList.add("hidden");
