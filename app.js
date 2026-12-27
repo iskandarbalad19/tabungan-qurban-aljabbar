@@ -54,9 +54,14 @@ const state = {
 const el = (id) => document.getElementById(id);
 const fmtRp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
-function isNewNwShohibul(user = state.user) {
+function isNewNwShohibul(user = state.user, deposits = null) {
   if (!user || user.role !== "shohibul") return false;
-  return String(user.shohibul_code || "").toLowerCase().includes("nw");
+  const code = String(user.shohibul_code || "").toLowerCase();
+  if (!code.includes("nw")) return false;
+  const validated = String(user.package_validated || "").toLowerCase() === "yes";
+  const hasBal = Number((state.balance && state.balance.verified_balance) || 0) > 0;
+  const hasDeps = Array.isArray(deposits) && deposits.length > 0;
+  return !(validated || hasBal || hasDeps);
 }
 
 function formatWibTimestamp(isoStr, fallbackDate = "") {
@@ -1506,6 +1511,7 @@ async function renderDaftarProgram() {
         state.balance = selRes.balance || state.balance;
         state.myDepositsCache = null;
         state._mineCacheTs = 0;
+        syncNavState();
         renderHero();
         box.className = "alert alert-info";
         box.textContent = `${selRes.message} Target: ${fmtRp(selRes.balance?.target_amount || targetAmount)}`;
@@ -1602,7 +1608,7 @@ async function renderTabunganAnda() {
   }).join("");
 
   const hasActivePkg = String(state.user.package_validated || "").toLowerCase() === "yes" || Number(bal.verified_balance || 0) > 0 || (Array.isArray(data.deposits) && data.deposits.length > 0);
-  const isNewShohibul = isNewNwShohibul() && !hasActivePkg;
+  const isNewShohibul = isNewNwShohibul(state.user, data.deposits);
   const emptySavingsBanner = isNewShohibul ? `
     <div class="card" style="background:linear-gradient(135deg,#f7f3e8 0%,#eef5f1 100%);border:1px solid #d5c599;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
       <div>

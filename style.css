@@ -4042,7 +4042,10 @@ input:focus, select:focus, textarea:focus {
   }
 
   #authModal.auth-warm-mode .auth-logo {
-    display: none;
+    display: block;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 10px;
   }
 
   #authModal.auth-warm-mode .auth-salam {
@@ -4391,5 +4394,19 @@ input:focus, select:focus, textarea:focus {
   .nav-item,
   .auth-back-login-btn {
     touch-action: manipulation;
+  }
+}
+
+
+/* v2.8.11 — Tanpa topbar di halaman login, kartu lebih proporsional */
+#authModal.auth-warm-mode {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+@media (max-width: 820px) {
+  #authModal.auth-warm-mode {
+    padding-top: 24px;
+    padding-bottom: 32px;
   }
 }
