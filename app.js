@@ -419,8 +419,6 @@ function closeAuthModal() {
 function showAuthForm(mode) {
   el("loginForm").classList.toggle("hidden", mode === "register");
   el("registerForm").classList.toggle("hidden", mode !== "register");
-  el("tabLogin")?.classList.toggle("active", mode !== "register");
-  el("tabRegister")?.classList.toggle("active", mode === "register");
 }
 
 function toggleDrawer(open) {
@@ -436,6 +434,7 @@ function syncNavState() {
   el("navUserBadge")?.setAttribute("aria-expanded", "false");
   el("drawerLoginBtn").classList.toggle("hidden", loggedIn);
   el("drawerProfileDataBtn")?.classList.toggle("hidden", !loggedIn);
+  el("drawerChangePwBtn")?.classList.toggle("hidden", !loggedIn);
   el("logoutBtn").classList.toggle("hidden", !loggedIn);
 
   if (loggedIn) {
@@ -2977,28 +2976,6 @@ async function renderAdmin(forceFresh = false) {
       box.classList.remove("hidden");
     }
   });
-
-  el("adminResetPwForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const box = el("resetPwMsg");
-    box.classList.add("hidden");
-    const targetId = el("resetTargetUser").value;
-    if (!confirm("Yakin reset password akun ini?")) return;
-    try {
-      const res = await apiPost("admin.reset_password", {
-        target_user_id: targetId,
-        new_password: el("resetCustomPw").value.trim()
-      });
-      box.className = "alert alert-info";
-      box.innerHTML = `Password baru untuk <strong>${esc(res.full_name)}</strong> (<code>${esc(res.username)}</code>): <strong>${esc(res.new_password)}</strong>`;
-      box.classList.remove("hidden");
-      e.target.reset();
-    } catch (err) {
-      box.className = "alert alert-err";
-      box.textContent = err.message;
-      box.classList.remove("hidden");
-    }
-  });
 }
 
 window.setAdminTab = (tab) => {
@@ -3361,11 +3338,7 @@ function init() {
   ensureBanksLoaded();
   el("navLoginBtn").addEventListener("click", () => openAuthModal("shohibul"));
   el("drawerLoginBtn").addEventListener("click", () => { toggleDrawer(false); openAuthModal("shohibul"); });
-  el("closeAuthModalBtn")?.addEventListener("click", closeAuthModal);
   el("authModal").addEventListener("click", (e) => { if (e.target === el("authModal") && !el("authModal").classList.contains("auth-gate-mode")) closeAuthModal(); });
-
-  el("tabLogin")?.addEventListener("click", () => showAuthForm("shohibul"));
-  el("tabRegister")?.addEventListener("click", () => showAuthForm("register"));
 
   el("programDropdownBtn").addEventListener("click", () => {
     document.querySelector(".nav-dropdown").classList.toggle("open");
@@ -3477,10 +3450,6 @@ function init() {
     }
   });
 
-  el("pdOpenChangePwBtn")?.addEventListener("click", () => {
-    closeProfileDataModal();
-    openChangePwModal();
-  });
   el("profileChangePwBtn").addEventListener("click", openChangePwModal);
   el("drawerChangePwBtn")?.addEventListener("click", openChangePwModal);
   el("closeChangePwModalBtn").addEventListener("click", closeChangePwModal);
@@ -3580,10 +3549,6 @@ function init() {
   el("gotoLoginLink")?.addEventListener("click", () => {
     el("authAlert")?.classList.add("hidden");
     showAuthForm("shohibul");
-  });
-  el("gotoPublicReportBtn")?.addEventListener("click", () => {
-    closeAuthModal();
-    showView("laporan");
   });
 
   el("loginForm").addEventListener("submit", async (e) => {

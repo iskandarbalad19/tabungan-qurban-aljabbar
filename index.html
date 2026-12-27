@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261227" />
 </head>
 <body>
   <header class="portal-nav no-print">
@@ -101,6 +101,7 @@
     </nav>
     <button id="drawerLoginBtn" class="btn btn-primary" type="button">Masuk / Daftar</button>
     <button id="drawerProfileDataBtn" class="btn btn-outline hidden" type="button">Profil &amp; Data Diri</button>
+    <button id="drawerChangePwBtn" class="btn btn-outline hidden" type="button">Ubah Password</button>
     <button id="logoutBtn" class="btn btn-danger hidden" type="button">Keluar</button>
   </aside>
 
@@ -234,10 +235,6 @@
         <button class="btn btn-primary" type="submit">Simpan Data Diri</button>
       </form>
       <div id="profileDataMsg" class="hidden" style="margin-top:12px;"></div>
-      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border,#e5e1d6);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:13px;color:var(--muted,#5c6862);">Keamanan akun</span>
-        <button id="pdOpenChangePwBtn" class="btn btn-outline btn-sm" type="button">Ubah Password</button>
-      </div>
     </div>
   </div>
 
@@ -375,6 +372,6 @@
     </button>
   </nav>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20261227"></script>
 </body>
 </html>
