@@ -1795,18 +1795,13 @@ window.closeReceiptModal = () => {
   document.body.classList.remove("receipt-modal-open");
 };
 
-async function openReceiptInto(depositId, _areaId, seqNum = 1) {
-  const modal = el("receiptModal");
-  const body = el("receiptModalBody");
-  if (!modal || !body) return;
-  try {
-    const res = await apiPost("receipts.get", { deposit_id: depositId });
-    const r = res.receipt;
-    const receiptFileName = buildReceiptFilename(r, seqNum);
-    body.innerHTML = `
+const _receiptCache = new Map();
+
+function buildReceiptHtml(r, receiptFileName) {
+  return `
       <div class="receipt-box receipt-box-modal" data-filename="${esc(receiptFileName)}">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-          <img src="assets/logo-aljabbar.png" alt="Logo Al Jabbar" class="receipt-logo-img" />
+          <img src="assets/logo-aljabbar.png" alt="Logo Al Jabbar" class="receipt-logo-img" decoding="async" />
           <div>
             <h3 id="receiptModalTitle" class="card-title" style="margin:0;">KWITANSI PENYETORAN QURBAN</h3>
             <div class="row-sub">${esc(CONFIG.ORG_NAME)}</div>
@@ -1823,8 +1818,8 @@ async function openReceiptInto(depositId, _areaId, seqNum = 1) {
           <div class="receipt-sign-box">
             <div class="receipt-sign-role">Petugas Pencatatan,</div>
             <div class="receipt-sign-media">
-              <img src="assets/cap.png" alt="Cap Majelis Ta'lim Al Jabbar" class="receipt-cap-img" />
-              <img src="assets/ttd_balad.png" alt="Tanda tangan Iskandar Balad" class="receipt-sign-img" />
+              <img src="assets/cap.png" alt="Cap Majelis Ta'lim Al Jabbar" class="receipt-cap-img" decoding="async" />
+              <img src="assets/ttd_balad.png" alt="Tanda tangan Iskandar Balad" class="receipt-sign-img" decoding="async" />
             </div>
             <div class="receipt-sign-name">Iskandar Balad</div>
           </div>
@@ -1835,9 +1830,39 @@ async function openReceiptInto(depositId, _areaId, seqNum = 1) {
         </div>
       </div>
     `;
+}
+
+async function openReceiptInto(depositId, _areaId, seqNum = 1) {
+  const modal = el("receiptModal");
+  const body = el("receiptModalBody");
+  if (!modal || !body) return;
+
+  // Tampilkan instan dari cache jika kwitansi ini sudah pernah dibuka
+  if (_receiptCache.has(depositId)) {
+    const r = _receiptCache.get(depositId);
+    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum));
     modal.classList.remove("hidden");
     document.body.classList.add("receipt-modal-open");
+    return;
+  }
+
+  // Buka pop-up langsung agar responsif saat mengambil data resmi dari server
+  body.innerHTML = `
+    <div class="receipt-box receipt-box-modal" style="text-align:center;padding:28px 16px;">
+      <h3 id="receiptModalTitle" class="card-title" style="margin:0 0 6px;">Memuat Kwitansi Resmi...</h3>
+      <p class="row-sub" style="margin:0;">Mohon tunggu sebentar.</p>
+    </div>
+  `;
+  modal.classList.remove("hidden");
+  document.body.classList.add("receipt-modal-open");
+
+  try {
+    const res = await apiPost("receipts.get", { deposit_id: depositId });
+    const r = res.receipt;
+    _receiptCache.set(depositId, r);
+    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum));
   } catch (err) {
+    window.closeReceiptModal();
     alert(err.message);
   }
 }
