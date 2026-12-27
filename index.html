@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.13" />
+  <link rel="stylesheet" href="style.css?v=2.8.14" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -295,6 +295,12 @@
     </div>
   </div>
 
+  <div id="receiptModal" class="modal-backdrop hidden no-print receipt-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle">
+    <div class="modal-card receipt-modal-card">
+      <div id="receiptModalBody"></div>
+    </div>
+  </div>
+
   <div id="shohibulDetailModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="shbDetailTitle">
     <div class="modal-card" style="max-width:520px;">
       <div class="modal-head">
@@ -402,6 +408,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.13"></script>
+  <script src="app.js?v=2.8.14"></script>
 </body>
 </html>

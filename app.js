@@ -1791,19 +1791,26 @@ async function submitDepositHandler(e) {
   }
 }
 
-async function openReceiptInto(depositId, areaId, seqNum = 1) {
-  const area = el(areaId);
-  if (!area) return;
+window.closeReceiptModal = () => {
+  const modal = el("receiptModal");
+  if (modal) modal.classList.add("hidden");
+  document.body.classList.remove("receipt-modal-open");
+};
+
+async function openReceiptInto(depositId, _areaId, seqNum = 1) {
+  const modal = el("receiptModal");
+  const body = el("receiptModalBody");
+  if (!modal || !body) return;
   try {
     const res = await apiPost("receipts.get", { deposit_id: depositId });
     const r = res.receipt;
     const receiptFileName = buildReceiptFilename(r, seqNum);
-    area.innerHTML = `
-      <div class="card receipt-box" data-filename="${esc(receiptFileName)}">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+    body.innerHTML = `
+      <div class="receipt-box receipt-box-modal" data-filename="${esc(receiptFileName)}">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
           <img src="assets/logo-aljabbar.png" alt="Logo Al Jabbar" class="receipt-logo-img" />
           <div>
-            <h3 class="card-title" style="margin:0;">KWITANSI PENYETORAN QURBAN</h3>
+            <h3 id="receiptModalTitle" class="card-title" style="margin:0;">KWITANSI PENYETORAN QURBAN</h3>
             <div class="row-sub">${esc(CONFIG.ORG_NAME)}</div>
           </div>
         </div>
@@ -1824,21 +1831,31 @@ async function openReceiptInto(depositId, areaId, seqNum = 1) {
             <div class="receipt-sign-name">Iskandar Balad</div>
           </div>
         </div>
-        <div class="actions-inline no-print" style="margin-top:14px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="printReceiptOnly('${esc(areaId)}')">Cetak / Unduh Kwitansi</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="el('${esc(areaId)}').classList.add('hidden')">Tutup</button>
+        <div class="actions-inline no-print receipt-modal-actions">
+          <button class="btn btn-primary btn-sm" type="button" onclick="printReceiptOnly('receiptModalBody')">Cetak / Unduh Kwitansi</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="closeReceiptModal()">Tutup</button>
         </div>
       </div>
     `;
-    area.classList.remove("hidden");
-    area.scrollIntoView({ behavior: "smooth" });
+    modal.classList.remove("hidden");
+    document.body.classList.add("receipt-modal-open");
   } catch (err) {
     alert(err.message);
   }
 }
 
-window.openReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "receiptArea", seqNum);
-window.openAdminReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "adminReceiptArea", seqNum);
+window.openReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "receiptModalBody", seqNum);
+window.openAdminReceipt = (depositId, seqNum = 1) => openReceiptInto(depositId, "receiptModalBody", seqNum);
+
+// Close receipt modal on backdrop click or Escape key
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "receiptModal") window.closeReceiptModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !el("receiptModal")?.classList.contains("hidden")) {
+    window.closeReceiptModal();
+  }
+});
 
 function computeDepositSeqMap(deposits) {
   const sorted = (deposits || [])
