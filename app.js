@@ -460,10 +460,9 @@ function syncNavState() {
     el("navAdminBtn").textContent = panelLabel + " & Verifikasi";
     el("topAdminBtn").classList.toggle("hidden", !isAdmin);
     el("navAdminBtn").classList.toggle("hidden", !isAdmin);
-    el("topProgramDropdown")?.classList.toggle("hidden", isAdmin);
+    el("topTabunganBtn")?.classList.toggle("hidden", isAdmin);
     el("drawerProgramLabel")?.classList.toggle("hidden", isAdmin);
     const showDaftarProgram = !isAdmin && isNewNwShohibul();
-    el("topDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
     el("drawerDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
     el("drawerTabunganBtn")?.classList.toggle("hidden", isAdmin);
     el("topLaporanBtn")?.classList.toggle("hidden", isAdmin);
@@ -473,9 +472,8 @@ function syncNavState() {
     el("drawerUserRole").textContent = "Belum masuk";
     el("topAdminBtn").classList.add("hidden");
     el("navAdminBtn").classList.add("hidden");
-    el("topProgramDropdown")?.classList.remove("hidden");
+    el("topTabunganBtn")?.classList.remove("hidden");
     el("drawerProgramLabel")?.classList.remove("hidden");
-    el("topDaftarBtn")?.classList.remove("hidden");
     el("drawerDaftarBtn")?.classList.remove("hidden");
     el("drawerTabunganBtn")?.classList.remove("hidden");
     el("topLaporanBtn")?.classList.remove("hidden");
@@ -842,7 +840,7 @@ function showView(view) {
 
   document.querySelectorAll(".top-link").forEach((b) => {
     const isProgramSub = view === "daftar-program" || view === "tabungan-anda";
-    if (b.id === "programDropdownBtn") {
+    if (b.id === "topTabunganBtn") {
       b.classList.toggle("active", isProgramSub);
     } else {
       b.classList.toggle("active", b.dataset.view === view);
@@ -3395,7 +3393,7 @@ function init() {
   el("drawerLoginBtn").addEventListener("click", () => { toggleDrawer(false); openAuthModal("shohibul"); });
   el("authModal").addEventListener("click", (e) => { if (e.target === el("authModal") && !el("authModal").classList.contains("auth-gate-mode")) closeAuthModal(); });
 
-  el("programDropdownBtn").addEventListener("click", () => {
+  el("programDropdownBtn")?.addEventListener("click", () => {
     document.querySelector(".nav-dropdown").classList.toggle("open");
   });
   document.addEventListener("click", (e) => {

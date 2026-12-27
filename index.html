@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.14" />
+  <link rel="stylesheet" href="style.css?v=2.8.15" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -32,21 +32,7 @@
       <nav class="desktop-menu" aria-label="Menu utama">
         <button class="top-link active" data-view="beranda" type="button">Beranda</button>
 
-        <div id="topProgramDropdown" class="nav-dropdown">
-          <button class="top-link has-caret" id="programDropdownBtn" type="button" aria-expanded="false">
-            Program Tabungan Qurban <span class="caret">▾</span>
-          </button>
-          <div class="dropdown-panel" id="programDropdownPanel">
-            <button id="topDaftarBtn" class="drop-item" data-view="daftar-program" type="button">
-              <strong>Daftar Tabungan Qurban</strong>
-              <span>Paket sapi & kambing, kelompok kolektif, pendaftaran</span>
-            </button>
-            <button class="drop-item" data-view="tabungan-anda" type="button">
-              <strong>Tabungan Qurban Anda</strong>
-              <span>Rekap setoran, kekurangan, riwayat & kwitansi</span>
-            </button>
-          </div>
-        </div>
+        <button id="topTabunganBtn" class="top-link" data-view="tabungan-anda" type="button">Tabungan Qurban</button>
 
         <button id="topLaporanBtn" class="top-link" data-view="laporan" type="button">Laporan</button>
         <button id="topAdminBtn" class="top-link hidden" data-view="admin" type="button">Panel Admin</button>
@@ -408,6 +394,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.14"></script>
+  <script src="app.js?v=2.8.15"></script>
 </body>
 </html>
