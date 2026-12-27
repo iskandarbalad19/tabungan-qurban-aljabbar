@@ -3491,8 +3491,6 @@ function init() {
   el("profileChangePwBtn").addEventListener("click", openChangePwModal);
   el("drawerChangePwBtn")?.addEventListener("click", openChangePwModal);
   el("closeChangePwModalBtn").addEventListener("click", closeChangePwModal);
-
-  el("closeShbDetailBtn")?.addEventListener("click", () => window.closeShohibulDetail());
   el("shohibulDetailModal")?.addEventListener("click", (e) => {
     if (e.target.id === "shohibulDetailModal") window.closeShohibulDetail();
   });
