@@ -460,11 +460,12 @@ function syncNavState() {
     el("navAdminBtn").textContent = panelLabel + " & Verifikasi";
     el("topAdminBtn").classList.toggle("hidden", !isAdmin);
     el("navAdminBtn").classList.toggle("hidden", !isAdmin);
-    el("topTabunganBtn")?.classList.toggle("hidden", isAdmin);
+    el("topProgramDropdown")?.classList.toggle("hidden", isAdmin);
     el("drawerProgramLabel")?.classList.toggle("hidden", isAdmin);
     const showDaftarProgram = !isAdmin && isNewNwShohibul();
     el("drawerDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
     el("drawerTabunganBtn")?.classList.toggle("hidden", isAdmin);
+    el("drawerSetoranBtn")?.classList.toggle("hidden", isAdmin);
     el("topLaporanBtn")?.classList.toggle("hidden", isAdmin);
     el("drawerLaporanBtn")?.classList.toggle("hidden", isAdmin);
   } else {
@@ -472,10 +473,11 @@ function syncNavState() {
     el("drawerUserRole").textContent = "Belum masuk";
     el("topAdminBtn").classList.add("hidden");
     el("navAdminBtn").classList.add("hidden");
-    el("topTabunganBtn")?.classList.remove("hidden");
+    el("topProgramDropdown")?.classList.remove("hidden");
     el("drawerProgramLabel")?.classList.remove("hidden");
     el("drawerDaftarBtn")?.classList.remove("hidden");
     el("drawerTabunganBtn")?.classList.remove("hidden");
+    el("drawerSetoranBtn")?.classList.remove("hidden");
     el("topLaporanBtn")?.classList.remove("hidden");
     el("drawerLaporanBtn")?.classList.remove("hidden");
   }
@@ -504,6 +506,7 @@ function scheduleBackgroundPrefetch() {
           state._mineCacheTs = Date.now();
           renderNotifBell();
           if (state.activeView === "tabungan-anda") renderTabunganAnda();
+          else if (state.activeView === "pembayaran-setoran") renderPembayaranSetoran();
           else renderHero();
         })
         .catch(() => {})
@@ -831,6 +834,7 @@ function showView(view) {
     beranda: "viewBeranda",
     "daftar-program": "viewDaftarProgram",
     "tabungan-anda": "viewTabunganAnda",
+    "pembayaran-setoran": "viewPembayaranSetoran",
     laporan: "viewLaporan",
     admin: "viewAdmin"
   };
@@ -839,8 +843,8 @@ function showView(view) {
   });
 
   document.querySelectorAll(".top-link").forEach((b) => {
-    const isProgramSub = view === "daftar-program" || view === "tabungan-anda";
-    if (b.id === "topTabunganBtn") {
+    const isProgramSub = view === "daftar-program" || view === "tabungan-anda" || view === "pembayaran-setoran";
+    if (b.id === "programDropdownBtn") {
       b.classList.toggle("active", isProgramSub);
     } else {
       b.classList.toggle("active", b.dataset.view === view);
@@ -865,7 +869,7 @@ function showView(view) {
 function renderHero() {
   const heroEl = el("heroBanner");
   if (heroEl) {
-    const hideHero = state.activeView === "tabungan-anda" || state.activeView === "laporan" || state.activeView === "admin";
+    const hideHero = state.activeView === "tabungan-anda" || state.activeView === "pembayaran-setoran" || state.activeView === "laporan" || state.activeView === "admin";
     heroEl.classList.toggle("hidden", hideHero);
     if (hideHero) return;
   }
@@ -1079,6 +1083,7 @@ async function renderActiveView() {
     if (state.activeView === "beranda") await renderBeranda();
     if (state.activeView === "daftar-program") await renderDaftarProgram();
     if (state.activeView === "tabungan-anda") await renderTabunganAnda();
+    if (state.activeView === "pembayaran-setoran") await renderPembayaranSetoran();
     if (state.activeView === "laporan") await renderLaporan();
     if (state.activeView === "admin") await renderAdmin();
   } catch (err) {
@@ -1086,6 +1091,7 @@ async function renderActiveView() {
       beranda: "viewBeranda",
       "daftar-program": "viewDaftarProgram",
       "tabungan-anda": "viewTabunganAnda",
+      "pembayaran-setoran": "viewPembayaranSetoran",
       laporan: "viewLaporan",
       admin: "viewAdmin"
     };
@@ -1647,98 +1653,194 @@ async function renderTabunganAnda() {
 
     <div id="receiptArea" class="hidden"></div>
 
-    <div class="grid-2">
-      ${isShohibul ? `
-        <div class="card">
-          <h3 class="card-title">Ajukan Setoran Baru</h3>
-          <form id="depositForm">
-            <div class="field">
-              <label for="depMethod">Metode Pembayaran</label>
-              <select id="depMethod" required>
-                <option value="cash">Tunai (diserahkan ke panitia)</option>
-                <option value="transfer">Transfer Bank (BSI / BCA)</option>
-                <!-- Aktifkan saat assets/qris.png & Code.gs sudah di-deploy: <option value="qris">QRIS Statis (Scan &amp; Upload Bukti)</option> -->
-              </select>
-            </div>
-            <div id="bankWrap" class="hidden">
-              <div id="bankPreviewRow" class="bank-preview-row">
-                ${renderBankCardsHtml()}
-              </div>
-              <div class="field">
-                <label for="depBank">Rekening Tujuan</label>
-                <select id="depBank">
-                  ${renderBankOptionsHtml()}
-                </select>
-              </div>
-            </div>
-            <div id="qrisWrap" class="hidden" style="margin-bottom:12px;">
-              <div style="background:#faf8f2;border:1px solid #e2dccd;border-radius:14px;padding:14px;text-align:center;">
-                <div style="font-size:13px;font-weight:700;color:var(--emerald-900,#123c31);margin-bottom:2px;">QRIS Resmi Tabungan Qurban</div>
-                <div class="row-sub" style="font-size:11.5px;margin-bottom:10px;">Majelis Ta'lim Al Jabbar · a.n. Iskandar Balad</div>
-                <div style="display:inline-block;background:#ffffff;border:1px solid #e5e1d6;border-radius:12px;padding:10px;max-width:260px;width:100%;">
-                  <img id="qrisImg" src="assets/qris.png" alt="QRIS Tabungan Qurban Al Jabbar" style="width:100%;height:auto;display:block;border-radius:6px;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
-                  <div style="display:none;padding:24px 12px;font-size:12px;color:#66726c;line-height:1.5;">
-                    Gambar QRIS belum tersedia.<br />Silakan simpan file resmi sebagai <code>assets/qris.png</code>.
-                  </div>
-                </div>
-                <div style="margin-top:10px;">
-                  <a href="assets/qris.png" download="qris-tabungan-qurban-aljabbar.png" class="btn btn-outline btn-sm" style="width:auto;display:inline-flex;align-items:center;text-decoration:none;">Unduh Gambar QRIS</a>
-                </div>
-                <div class="row-sub" style="font-size:11.5px;text-align:left;margin-top:10px;line-height:1.55;">
-                  1. Buka aplikasi m-banking / e-wallet, pilih <strong>Scan QRIS</strong>.<br />
-                  2. Masukkan nominal setoran Anda, lalu selesaikan pembayaran.<br />
-                  3. Screenshot &amp; unggah bukti bayar di kolom bawah.
-                </div>
-              </div>
-            </div>
-            <div id="proofWrap" class="hidden">
-              <div class="field">
-                <label for="depProof">Bukti Pembayaran (JPG/PNG)</label>
-                <input id="depProof" type="file" accept="image/jpeg,image/png" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="depAmount">Nominal (Rp)</label>
-              <input id="depAmount" type="number" min="1000" step="1000" required placeholder="contoh: 500000" />
-            </div>
-            <div class="field">
-              <label for="depNotes">Catatan (opsional)</label>
-              <input id="depNotes" placeholder="contoh: Setoran bulan Desember" />
-            </div>
-            <button class="btn btn-primary" type="submit">Kirim Pengajuan Setoran</button>
-          </form>
-          <div id="depositMsg" class="hidden" style="margin-top:12px;"></div>
-        </div>
-      ` : ""}
-
-      <div class="card" style="${isShohibul ? "" : "grid-column:1/-1;"}">
-        <h3 class="card-title">Riwayat Penyetoran</h3>
-        <div class="table-wrap">
-          <table class="data-table mobile-stack-table">
-            <thead>
-              <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th><th>Kwitansi</th></tr>
-            </thead>
-            <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">Belum ada riwayat transaksi.</td></tr>'}</tbody>
-          </table>
-        </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+        <h3 class="card-title" style="margin:0;">Riwayat Penyetoran</h3>
+        ${isShohibul ? `<button class="btn btn-primary btn-sm" type="button" style="width:auto;" onclick="showView('pembayaran-setoran')">+ Bayar / Ajukan Setoran</button>` : ""}
+      </div>
+      <div class="table-wrap">
+        <table class="data-table mobile-stack-table">
+          <thead>
+            <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th><th>Kwitansi</th></tr>
+          </thead>
+          <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">Belum ada riwayat transaksi.</td></tr>'}</tbody>
+        </table>
       </div>
     </div>
 
   `;
-
   if (isShohibul) {
     initNotifBell();
-  syncBottomNavRole();
-  ensureBanksLoaded();
-    el("depMethod").addEventListener("change", (e) => {
-      const m = e.target.value;
-      el("bankWrap").classList.toggle("hidden", m !== "transfer");
-      el("qrisWrap").classList.toggle("hidden", m !== "qris");
-      el("proofWrap").classList.toggle("hidden", m !== "transfer" && m !== "qris");
-      if (m === "transfer") ensureBanksLoaded();
-    });
-    el("depositForm").addEventListener("submit", submitDepositHandler);
+    syncBottomNavRole();
   }
+}
+
+function buildDepositFormHtml() {
+  return `
+    <form id="depositForm">
+      <div class="field">
+        <label for="depMethod">Metode Pembayaran</label>
+        <select id="depMethod" required>
+          <option value="transfer">Transfer Bank (BSI / BCA)</option>
+          <option value="qris">QRIS Statis (Scan &amp; Upload Bukti)</option>
+          <option value="cash">Tunai (diserahkan ke panitia)</option>
+        </select>
+      </div>
+      <div id="bankWrap">
+        <div id="bankPreviewRow" class="bank-preview-row">
+          ${renderBankCardsHtml()}
+        </div>
+        <div class="field">
+          <label for="depBank">Rekening Tujuan</label>
+          <select id="depBank">
+            ${renderBankOptionsHtml()}
+          </select>
+        </div>
+      </div>
+      <div id="qrisWrap" class="hidden" style="margin-bottom:12px;">
+        <div style="background:#faf8f2;border:1px solid #e2dccd;border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:13px;font-weight:700;color:var(--emerald-900,#123c31);margin-bottom:2px;">QRIS Resmi Tabungan Qurban</div>
+          <div class="row-sub" style="font-size:11.5px;margin-bottom:10px;">Majelis Ta'lim Al Jabbar · a.n. Iskandar Balad</div>
+          <div style="display:inline-block;background:#ffffff;border:1px solid #e5e1d6;border-radius:12px;padding:10px;max-width:260px;width:100%;">
+            <img id="qrisImg" src="assets/qris.png" alt="QRIS Tabungan Qurban Al Jabbar" decoding="async" style="width:100%;height:auto;display:block;border-radius:6px;" />
+            <div id="qrisFallback" class="hidden" style="padding:18px 10px;font-size:12px;color:#66726c;line-height:1.55;">
+              Gambar QRIS belum diunggah.<br />Silakan unggah file QRIS resmi sebagai <code>assets/qris.png</code>.
+            </div>
+          </div>
+          <div id="qrisDownloadWrap" style="margin-top:10px;">
+            <a href="assets/qris.png" download="qris-tabungan-qurban-aljabbar.png" class="btn btn-outline btn-sm" style="width:auto;display:inline-flex;align-items:center;text-decoration:none;">Unduh Gambar QRIS</a>
+          </div>
+          <div class="row-sub" style="font-size:11.5px;text-align:left;margin-top:10px;line-height:1.55;">
+            1. Buka aplikasi m-banking / e-wallet (DANA, GoPay, OVO, dll), pilih <strong>Scan QRIS</strong>.<br />
+            2. Masukkan nominal setoran Anda, lalu selesaikan pembayaran.<br />
+            3. Screenshot &amp; unggah bukti bayar di kolom bawah.
+          </div>
+        </div>
+      </div>
+      <div id="proofWrap">
+        <div class="field">
+          <label for="depProof">Bukti Pembayaran (JPG/PNG)</label>
+          <input id="depProof" type="file" accept="image/jpeg,image/png" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="depAmount">Nominal (Rp)</label>
+        <input id="depAmount" type="number" min="1000" step="1000" required placeholder="contoh: 500000" />
+      </div>
+      <div class="field">
+        <label for="depNotes">Catatan (opsional)</label>
+        <input id="depNotes" placeholder="contoh: Setoran bulan Desember" />
+      </div>
+      <button id="depositSubmitBtn" class="btn btn-primary" type="submit">Kirim Pembayaran Setoran</button>
+    </form>
+    <div id="depositMsg" class="hidden" style="margin-top:12px;"></div>
+  `;
+}
+
+function bindDepositForm() {
+  const methodEl = el("depMethod");
+  const formEl = el("depositForm");
+  if (!methodEl || !formEl) return;
+  const syncMethodUi = (m) => {
+    el("bankWrap")?.classList.toggle("hidden", m !== "transfer");
+    el("qrisWrap")?.classList.toggle("hidden", m !== "qris");
+    el("proofWrap")?.classList.toggle("hidden", m !== "transfer" && m !== "qris");
+    if (m === "transfer") ensureBanksLoaded();
+  };
+  const qrisImg = el("qrisImg");
+  if (qrisImg) {
+    qrisImg.addEventListener("error", () => {
+      qrisImg.classList.add("hidden");
+      el("qrisFallback")?.classList.remove("hidden");
+      el("qrisDownloadWrap")?.classList.add("hidden");
+    }, { once: true });
+  }
+  syncMethodUi(methodEl.value);
+  methodEl.addEventListener("change", (e) => syncMethodUi(e.target.value));
+  formEl.addEventListener("submit", submitDepositHandler);
+}
+
+async function renderPembayaranSetoran() {
+  const container = el("viewPembayaranSetoran");
+  if (!container) return;
+  if (!state.user) {
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Pembayaran Setoran</h2>
+        <p class="card-desc">Silakan masuk menggunakan akun Shohibul Anda untuk melakukan pembayaran setoran via Transfer Bank, QRIS Statis, atau Tunai.</p>
+        <button class="btn btn-primary btn-sm" type="button" onclick="openAuthModal('shohibul')">Masuk Sekarang</button>
+      </div>
+    `;
+    return;
+  }
+  if (state.user.role !== "shohibul") {
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Pembayaran Setoran</h2>
+        <p class="card-desc">Fitur pembayaran mandiri ini khusus untuk akun Shohibul. Untuk input setoran jamaah, silakan gunakan Panel Admin.</p>
+        <button class="btn btn-primary btn-sm" type="button" onclick="showView('admin')">Buka Panel Admin</button>
+      </div>
+    `;
+    return;
+  }
+
+  let data = state.myDepositsCache;
+  if (!data) {
+    container.innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">Memuat formulir pembayaran setoran...</p></div>`;
+    try {
+      data = await apiPost("deposits.mine");
+      state.myDepositsCache = data;
+      state._mineCacheTs = Date.now();
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`;
+      return;
+    }
+  }
+  state.balance = data.balance;
+  const bal = data.balance;
+  const effTarget = Number(bal.target_amount || 0) > 0 ? Number(bal.target_amount) : CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+  const effRemaining = Math.max(effTarget - Number(bal.verified_balance || 0), 0);
+  const recentRows = (data.deposits || []).slice(0, 5).map((d) => {
+    const bc = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
+    return `
+    <tr>
+      <td><strong>${esc(d.deposit_id)}</strong><div class="row-sub">${esc(String(d.tx_date || "").slice(0, 10))}</div></td>
+      <td>${esc(String(d.payment_method || "-").toUpperCase())}${d.destination_bank ? `<div class="row-sub">${esc(d.destination_bank)}</div>` : ""}</td>
+      <td><span class="badge ${bc}">${esc(formatStatusLabel(d.status))}</span></td>
+      <td style="text-align:right;"><strong>${fmtRp(d.amount)}</strong></td>
+    </tr>`;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="grid-3" style="margin-bottom:16px;">
+      <div class="card"><div class="row-sub">Total Terkumpul</div><div class="stat-val" style="color:var(--emerald-900);">${fmtRp(bal.verified_balance)}</div></div>
+      <div class="card"><div class="row-sub">Sisa Kekurangan</div><div class="stat-val">${fmtRp(effRemaining)}</div></div>
+      <div class="card"><div class="row-sub">Target Qurban</div><div class="stat-val">${fmtRp(effTarget)}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="card-title">Pembayaran Setoran</h2>
+        <p class="card-desc" style="margin-top:-4px;">Pilih metode pembayaran di bawah. Setiap pengajuan langsung terekap di database panitia untuk diverifikasi.</p>
+        ${buildDepositFormHtml()}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 class="card-title" style="margin:0;">5 Setoran Terakhir di Database</h3>
+          <button class="btn btn-outline btn-sm" type="button" style="width:auto;" onclick="showView('tabungan-anda')">Lihat Semua &amp; Kwitansi</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table mobile-stack-table">
+            <thead>
+              <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th></tr>
+            </thead>
+            <tbody>${recentRows || '<tr><td colspan="4" class="row-sub">Belum ada setoran tercatat.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+  ensureBanksLoaded();
+  bindDepositForm();
 }
 
 function readFileAsBase64(file) {
@@ -1753,6 +1855,7 @@ function readFileAsBase64(file) {
 async function submitDepositHandler(e) {
   e.preventDefault();
   const msg = el("depositMsg");
+  const submitBtn = el("depositSubmitBtn") || e.target.querySelector('button[type="submit"]');
   msg.classList.add("hidden");
   const method = el("depMethod").value;
   const amount = Number(el("depAmount").value || 0);
@@ -1764,6 +1867,10 @@ async function submitDepositHandler(e) {
     client_submitted_at: new Date().toISOString(),
     idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
   };
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Menyimpan ke database...";
+  }
   try {
     if (method === "transfer" || method === "qris") {
       const file = el("depProof").files[0];
@@ -1772,20 +1879,35 @@ async function submitDepositHandler(e) {
       payload.proof_base64 = await readFileAsBase64(file);
     }
     const res = await apiPost("deposits.submit", payload);
+    state.myDepositsCache = null;
+    state.adminDataCache = null;
+    const fresh = await apiPost("deposits.mine").catch(() => null);
+    if (fresh) {
+      state.myDepositsCache = fresh;
+      state.balance = fresh.balance;
+      state._mineCacheTs = Date.now();
+    }
+    const statusLabel = res.deposit.status === "menunggu_pembayaran" ? "Menunggu Pembayaran Tunai" : "Menunggu Verifikasi";
     const waText = encodeURIComponent(
       `Assalamu'alaikum Admin, saya ${state.user.full_name} (${state.user.shohibul_code}) mengajukan setoran ${method.toUpperCase()} sebesar ${fmtRp(amount)} (${res.deposit.deposit_id}).`
     );
-    msg.className = "alert alert-info";
-    msg.innerHTML = `Pengajuan <strong>${esc(res.deposit.deposit_id)}</strong> tercatat dengan status <em>Menunggu Verifikasi</em>. <a href="https://wa.me/${CONFIG.ADMIN_WA}?text=${waText}" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp Admin</a>`;
-    msg.classList.remove("hidden");
-    e.target.reset();
-    el("bankWrap").classList.add("hidden");
-    el("qrisWrap")?.classList.add("hidden");
-    el("proofWrap")?.classList.add("hidden");
+    if (state.activeView === "pembayaran-setoran" && fresh) {
+      await renderPembayaranSetoran();
+    }
+    const liveMsg = el("depositMsg") || msg;
+    liveMsg.className = "alert alert-info";
+    liveMsg.innerHTML = `Setoran <strong>${esc(res.deposit.deposit_id)}</strong> langsung terekap di database dengan status <em>${statusLabel}</em>. <a href="https://wa.me/${CONFIG.ADMIN_WA}?text=${waText}" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp Admin</a>`;
+    liveMsg.classList.remove("hidden");
   } catch (err) {
     msg.className = "alert alert-err";
     msg.textContent = err.message;
     msg.classList.remove("hidden");
+  } finally {
+    const btn = el("depositSubmitBtn") || submitBtn;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Kirim Pembayaran Setoran";
+    }
   }
 }
 

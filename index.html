@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.17" />
+  <link rel="stylesheet" href="style.css?v=2.8.20" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -32,7 +32,19 @@
       <nav class="desktop-menu" aria-label="Menu utama">
         <button class="top-link active" data-view="beranda" type="button">Beranda</button>
 
-        <button id="topTabunganBtn" class="top-link" data-view="tabungan-anda" type="button">Tabungan Qurban</button>
+        <div id="topProgramDropdown" class="nav-dropdown">
+          <button id="programDropdownBtn" class="top-link" type="button" aria-haspopup="true">Program Tabungan Qurban ▾</button>
+          <div class="dropdown-panel" role="menu">
+            <button class="drop-item" data-view="tabungan-anda" type="button" role="menuitem">
+              <strong>Tabungan Qurban Anda</strong>
+              <span>Rekap setoran, kekurangan, riwayat &amp; kwitansi</span>
+            </button>
+            <button id="topSetoranBtn" class="drop-item" data-view="pembayaran-setoran" type="button" role="menuitem">
+              <strong>Pembayaran Setoran</strong>
+              <span>Transfer Bank, QRIS Statis &amp; Tunai — langsung terekap di database</span>
+            </button>
+          </div>
+        </div>
 
         <button id="topLaporanBtn" class="top-link" data-view="laporan" type="button">Laporan</button>
         <button id="topAdminBtn" class="top-link hidden" data-view="admin" type="button">Panel Admin</button>
@@ -89,6 +101,7 @@
       <div id="drawerProgramLabel" class="drawer-section-label">Program Tabungan Qurban</div>
       <button id="drawerDaftarBtn" class="nav-item nav-sub" data-view="daftar-program" type="button">Daftar Tabungan Qurban</button>
       <button id="drawerTabunganBtn" class="nav-item nav-sub" data-view="tabungan-anda" type="button">Tabungan Qurban Anda</button>
+      <button id="drawerSetoranBtn" class="nav-item nav-sub" data-view="pembayaran-setoran" type="button">Pembayaran Setoran</button>
       <button id="drawerLaporanBtn" class="nav-item" data-view="laporan" type="button">Laporan</button>
       <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
     </nav>
@@ -114,6 +127,7 @@
     <section id="viewBeranda"></section>
     <section id="viewDaftarProgram" class="hidden"></section>
     <section id="viewTabunganAnda" class="hidden"></section>
+    <section id="viewPembayaranSetoran" class="hidden"></section>
     <section id="viewLaporan" class="hidden"></section>
     <section id="viewAdmin" class="hidden"></section>
   </main>
@@ -394,6 +408,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.17"></script>
+  <script src="app.js?v=2.8.20"></script>
 </body>
 </html>
