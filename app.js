@@ -31,6 +31,179 @@ const CONFIG = {
   ]
 };
 
+const THEME_PRESETS = {
+  mint_sand: {
+    label: "Mint & Warm Sand (Bawaan)",
+    vars: {
+      "--emerald-950": "#193630", "--emerald-900": "#1b3a33", "--emerald-800": "#2f6f62",
+      "--emerald-700": "#255b50", "--emerald-600": "#3e8375", "--emerald-100": "#def1eb",
+      "--emerald-50": "#eef7f4", "--mint-nav": "#d8efe7", "--mint-nav-border": "#c2ded4",
+      "--mint-hero-start": "#d1ebe2", "--mint-hero-mid": "#e7f5f0",
+      "--mint-countdown-start": "#e1f2ec", "--mint-progress-end": "#539e8e",
+      "--mint-badge-border": "#bfe0d5", "--bg": "#f3f8f6"
+    }
+  },
+  emerald_gold: {
+    label: "Emerald & Gold Klasik",
+    vars: {
+      "--emerald-950": "#0c261f", "--emerald-900": "#123c31", "--emerald-800": "#1a5344",
+      "--emerald-700": "#16483a", "--emerald-600": "#2a6f5c", "--emerald-100": "#d7ebe3",
+      "--emerald-50": "#edf6f2", "--mint-nav": "#d5e9e0", "--mint-nav-border": "#b5d4c7",
+      "--mint-hero-start": "#cae3d8", "--mint-hero-mid": "#e6f2ed",
+      "--mint-countdown-start": "#dfefe8", "--mint-progress-end": "#3c8b74",
+      "--mint-badge-border": "#b3d4c6", "--bg": "#f5f4ee"
+    }
+  },
+  ocean_slate: {
+    label: "Biru Laut & Abu Lembut",
+    vars: {
+      "--emerald-950": "#13293d", "--emerald-900": "#1b3b5a", "--emerald-800": "#275882",
+      "--emerald-700": "#1f496d", "--emerald-600": "#356e9c", "--emerald-100": "#dcebf5",
+      "--emerald-50": "#edf5fb", "--mint-nav": "#d6e7f3", "--mint-nav-border": "#bdd5e6",
+      "--mint-hero-start": "#cde2f0", "--mint-hero-mid": "#e6f2f9",
+      "--mint-countdown-start": "#e1eff8", "--mint-progress-end": "#4b8ec2",
+      "--mint-badge-border": "#b9d3e6", "--bg": "#f3f7fa"
+    }
+  },
+  warm_olive: {
+    label: "Zaitun Hangat & Krem",
+    vars: {
+      "--emerald-950": "#2b3019", "--emerald-900": "#3d4524", "--emerald-800": "#556133",
+      "--emerald-700": "#49532b", "--emerald-600": "#6d7a44", "--emerald-100": "#e7ebd8",
+      "--emerald-50": "#f3f5ea", "--mint-nav": "#e3e8d2", "--mint-nav-border": "#cdd4b4",
+      "--mint-hero-start": "#dce2c8", "--mint-hero-mid": "#eff2e4",
+      "--mint-countdown-start": "#e9ede0", "--mint-progress-end": "#7f8f4f",
+      "--mint-badge-border": "#cbd3b2", "--bg": "#f6f5ef"
+    }
+  }
+};
+
+const DEFAULT_SITE_SETTINGS = {
+  site_name: "Majelis Ta'lim Al Jabbar",
+  site_subtitle: "Tabungan Qurban 1448 H / 2027 M",
+  hero_title: "Program Tabungan Qurban 1448 H/2027 M",
+  hero_p1: "Bapak/Ibu Shohibul Qurban yang dirahmati Allah, ibadah qurban adalah wujud ketakwaan, keikhlasan, dan kepedulian kita terhadap sesama. Melalui Program Tabungan Qurban Majelis Ta'lim dan Dzikir Al Jabbar, kami mengajak Bapak/Ibu untuk mempersiapkan ibadah qurban dengan lebih mudah, ringan, dan terencana melalui setoran tabungan secara bertahap.",
+  hero_p2: "Tidak perlu menunggu hingga mendekati Hari Raya Idul Adha. Mari mulai menyisihkan sebagian rezeki sejak sekarang. Kami berkomitmen membantu pengelolaan program secara tertib dan transparan, mulai dari pendataan Shohibul Qurban, pencatatan setoran, persiapan hewan, hingga pelaksanaan dan pendistribusian daging qurban.",
+  closing_title: "Mari Menabung, Mari Berqurban",
+  closing_body: "Jadikan niat baik tahun ini sebagai langkah nyata untuk berqurban pada Idul Adha mendatang. Pantau perkembangan tabungan, catat setiap setoran, dan nikmati kemudahan memperoleh informasi melalui aplikasi Tabungan Qurban Al Jabbar. Semoga Allah SWT memberikan kelapangan rezeki, kemudahan dalam setiap ikhtiar, serta menerima niat dan amal ibadah qurban kita.",
+  closing_tagline: "Menabung dengan niat, Berqurban dengan ikhlas.",
+  admin_wa: CONFIG.ADMIN_WA,
+  admin_email: "Iskandar.balad@gmail.com",
+  bank1_name: "BSI",
+  bank1_no: "8273278130",
+  bank1_holder: "Iskandar Balad",
+  bank2_name: "BCA",
+  bank2_no: "5475734898",
+  bank2_holder: "Iskandar Balad",
+  unit_price: String(CONFIG.DEFAULT_TARGET_PER_SHOHIBUL),
+  sapi_name: CONFIG.PACKAGES[0].name,
+  sapi_desc: CONFIG.PACKAGES[0].desc,
+  kambing_name: CONFIG.PACKAGES[1].name,
+  kambing_desc: CONFIG.PACKAGES[1].desc,
+  theme_preset: "mint_sand",
+  color_primary: "",
+  color_secondary: "",
+  color_bg: "",
+  font_family: "system",
+  font_color: "",
+  font_style: "normal",
+  font_weight: "400"
+};
+
+const FONT_OPTIONS = [
+  { value: "system", label: "Bawaan Sistem (Tercepat)" },
+  { value: "Plus Jakarta Sans", label: "Plus Jakarta Sans (Modern Bersih)" },
+  { value: "Inter", label: "Inter (Netral & Tajam)" },
+  { value: "Poppins", label: "Poppins (Bulat & Ramah)" },
+  { value: "Lora", label: "Lora (Serif Elegan)" },
+  { value: "Merriweather", label: "Merriweather (Serif Klasik)" }
+];
+
+function applyTypographyAndColors(cfg) {
+  const root = document.documentElement;
+  const isHex = (v) => /^#[0-9a-fA-F]{6}$/.test(String(v || "").trim());
+  if (isHex(cfg.color_primary)) {
+    const p = cfg.color_primary.trim();
+    root.style.setProperty("--emerald-900", p);
+    root.style.setProperty("--emerald-950", p);
+    root.style.setProperty("--emerald-800", p);
+    root.style.setProperty("--emerald-700", p);
+  }
+  if (isHex(cfg.color_secondary)) {
+    const s = cfg.color_secondary.trim();
+    root.style.setProperty("--emerald-600", s);
+    root.style.setProperty("--mint-progress-end", s);
+  }
+  if (isHex(cfg.color_bg)) {
+    root.style.setProperty("--bg", cfg.color_bg.trim());
+  }
+  if (isHex(cfg.font_color)) {
+    root.style.setProperty("--slate-900", cfg.font_color.trim());
+    document.body.style.color = cfg.font_color.trim();
+  } else {
+    root.style.removeProperty("--slate-900");
+    document.body.style.color = "";
+  }
+  const ff = String(cfg.font_family || "system");
+  let linkEl = document.getElementById("dynThemeFont");
+  if (ff !== "system" && FONT_OPTIONS.some((o) => o.value === ff)) {
+    const href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(ff) + ":ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&display=swap";
+    if (!linkEl) {
+      linkEl = document.createElement("link");
+      linkEl.id = "dynThemeFont";
+      linkEl.rel = "stylesheet";
+      document.head.appendChild(linkEl);
+    }
+    if (linkEl.getAttribute("href") !== href) linkEl.setAttribute("href", href);
+    document.body.style.fontFamily = '"' + ff + '", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  } else {
+    if (linkEl) linkEl.remove();
+    document.body.style.fontFamily = "";
+  }
+  const fs = cfg.font_style === "italic" ? "italic" : "normal";
+  const fw = ["400", "500", "600", "700"].includes(String(cfg.font_weight)) ? String(cfg.font_weight) : "400";
+  document.body.style.fontStyle = fs;
+  document.body.style.fontWeight = fw;
+}
+
+function applyThemePreset(presetKey) {
+  const preset = THEME_PRESETS[presetKey] || THEME_PRESETS.mint_sand;
+  const root = document.documentElement;
+  Object.entries(preset.vars).forEach(([k, v]) => {
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) root.style.setProperty(k, v);
+  });
+}
+
+function applySiteSettings(raw) {
+  const merged = { ...DEFAULT_SITE_SETTINGS };
+  if (raw && typeof raw === "object") {
+    Object.keys(DEFAULT_SITE_SETTINGS).forEach((k) => {
+      if (raw[k] !== undefined && String(raw[k]).trim() !== "") merged[k] = String(raw[k]);
+    });
+  }
+  state.siteSettings = merged;
+  CONFIG.ORG_NAME = merged.site_name;
+  CONFIG.ADMIN_WA = merged.admin_wa.replace(/[^0-9]/g, "") || CONFIG.ADMIN_WA;
+  const price = Math.round(Number(String(merged.unit_price).replace(/[^0-9]/g, "")));
+  if (price >= 100000 && price <= 50000000) {
+    CONFIG.DEFAULT_TARGET_PER_SHOHIBUL = price;
+    CONFIG.PACKAGES[0].price = price;
+    CONFIG.PACKAGES[1].price = price;
+  }
+  CONFIG.PACKAGES[0].name = merged.sapi_name;
+  CONFIG.PACKAGES[0].desc = merged.sapi_desc;
+  CONFIG.PACKAGES[1].name = merged.kambing_name;
+  CONFIG.PACKAGES[1].desc = merged.kambing_desc;
+  CONFIG.BANKS[0] = { ...CONFIG.BANKS[0], bank: merged.bank1_name, account: merged.bank1_no, holder: merged.bank1_holder };
+  CONFIG.BANKS[1] = { ...CONFIG.BANKS[1], bank: merged.bank2_name, account: merged.bank2_no, holder: merged.bank2_holder };
+  const bt = document.querySelector(".brand-title");
+  const bs = document.querySelector(".brand-sub");
+  if (bt) bt.textContent = merged.site_name;
+  if (bs) bs.textContent = merged.site_subtitle;
+  applyThemePreset(merged.theme_preset);
+  applyTypographyAndColors(merged);
+}
+
 const state = {
   token: sessionStorage.getItem("tq_token") || "",
   user: null,
@@ -1001,10 +1174,10 @@ function renderHero() {
   el("heroContent").innerHTML = `
     <div class="hero-left-col">
       <p class="hero-greeting">${state.user ? `Assalamu'alaikum, ${esc(state.user.full_name)}, Ahlan wa Sahlan di layanan` : "Assalamu'alaikum, Ahlan wa Sahlan di layanan"}</p>
-      <h1 class="hero-title">Program Tabungan Qurban 1448 H/2027 M</h1>
+      <h1 class="hero-title">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).hero_title)}</h1>
       <div class="hero-intro-text" style="max-width:600px;margin:10px 0 14px;font-size:13.5px;line-height:1.65;color:var(--emerald-950,#123c31);">
-        <p style="margin:0 0 8px;">Bapak/Ibu Shohibul Qurban yang dirahmati Allah, ibadah qurban adalah wujud ketakwaan, keikhlasan, dan kepedulian kita terhadap sesama. Melalui <strong>Program Tabungan Qurban Majelis Ta’lim dan Dzikir Al Jabbar</strong>, kami mengajak Bapak/Ibu untuk mempersiapkan ibadah qurban dengan lebih mudah, ringan, dan terencana melalui setoran tabungan secara bertahap.</p>
-        <p style="margin:0;">Tidak perlu menunggu hingga mendekati Hari Raya Idul Adha. Mari mulai menyisihkan sebagian rezeki sejak sekarang. Kami berkomitmen membantu pengelolaan program secara tertib dan transparan, mulai dari pendataan Shohibul Qurban, pencatatan setoran, persiapan hewan, hingga pelaksanaan dan pendistribusian daging qurban.</p>
+        <p style="margin:0 0 8px;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).hero_p1)}</p>
+        <p style="margin:0;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).hero_p2)}</p>
       </div>
       ${rightPanel ? `<div class="hero-saldo-slot">${rightPanel}</div>` : ""}
 
@@ -1027,8 +1200,9 @@ async function ensurePublicSummary() {
     };
   }
   const res = await apiPost("public.summary");
+  if (res.site_settings) applySiteSettings(res.site_settings);
   const groups = normalizeGroupList(res.groups);
-  state.publicSummaryCache = { summary: res.summary, groups, realizations: res.realizations || [], participants: [] };
+  state.publicSummaryCache = { summary: res.summary, groups, realizations: res.realizations || [], participants: [], site_settings: res.site_settings || {} };
   renderHero();
   return state.publicSummaryCache;
 }
@@ -1236,9 +1410,9 @@ async function renderBeranda() {
     <div class="grid-2" style="margin-bottom:26px;">${pkgCards}</div>
 
     <div class="card beranda-closing-card" style="margin-top:26px;">
-      <h3 class="card-title" style="margin-bottom:8px;">Mari Menabung, Mari Berqurban</h3>
-      <p style="margin:0 0 10px;font-size:14px;line-height:1.6;">Jadikan niat baik tahun ini sebagai langkah nyata untuk berqurban pada Idul Adha mendatang. Pantau perkembangan tabungan, catat setiap setoran, dan nikmati kemudahan memperoleh informasi melalui aplikasi Tabungan Qurban Al Jabbar. Semoga Allah SWT memberikan kelapangan rezeki, kemudahan dalam setiap ikhtiar, serta menerima niat dan amal ibadah qurban kita.</p>
-      <p class="beranda-tagline" style="margin:0 0 16px;font-size:14.5px;font-weight:700;">Menabung dengan niat, Berqurban dengan ikhlas.</p>
+      <h3 class="card-title" style="margin-bottom:8px;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).closing_title)}</h3>
+      <p style="margin:0 0 10px;font-size:14px;line-height:1.6;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).closing_body)}</p>
+      <p class="beranda-tagline" style="margin:0 0 16px;font-size:14.5px;font-weight:700;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).closing_tagline)}</p>
       <div class="actions-inline">
         ${state.user
           ? (state.user.role !== "shohibul"
@@ -2680,7 +2854,7 @@ let adminCache = { participants: [], realizations: [] };
 
 async function renderAdmin(forceFresh = false) {
   const isMaster = state.user.role === "master_admin";
-  if (!isMaster && state.adminTab === "B") state.adminTab = "A";
+  if (!isMaster && (state.adminTab === "B" || state.adminTab === "D")) state.adminTab = "A";
 
   let cached = (!forceFresh && state.adminDataCache) ? state.adminDataCache : null;
   if (!cached) {
@@ -3174,6 +3348,139 @@ async function renderAdmin(forceFresh = false) {
         <div id="createAdminMsg" class="hidden" style="margin-top:10px;"></div>
       </div>
     `;
+  } else if (state.adminTab === "D" && isMaster) {
+    const cfg = state.siteSettings || DEFAULT_SITE_SETTINGS;
+    const presetCards = Object.entries(THEME_PRESETS).map(([k, p]) => {
+      const act = cfg.theme_preset === k;
+      return `<button type="button" class="btn btn-sm ${act ? "btn-primary" : "btn-outline"}" data-theme-preset="${k}" style="width:auto;display:inline-flex;align-items:center;gap:8px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:${p.vars["--emerald-800"]};border:2px solid ${p.vars["--mint-hero-start"]};display:inline-block;"></span>
+        <span>${esc(p.label)}</span>
+      </button>`;
+    }).join("");
+    bodyHtml = `
+      <div class="card">
+        <h3 class="card-title">Pengaturan Website & Tampilan</h3>
+        <p class="card-desc">Ubah identitas, teks Beranda, kontak, rekening, harga paket, dan preset warna langsung dari dashboard tanpa menyentuh kode.</p>
+        <form id="siteSettingsForm">
+          <div style="margin-bottom:16px;">
+            <label style="display:block;font-weight:700;font-size:13px;margin-bottom:8px;">Preset Warna Tema</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;" id="themePresetGroup">${presetCards}</div>
+            <input type="hidden" id="set_theme_preset" value="${esc(cfg.theme_preset)}" />
+          </div>
+          <div style="margin-bottom:16px;padding:12px 14px;background:var(--emerald-50);border:1px solid var(--slate-200);border-radius:10px;">
+            <div style="font-weight:700;font-size:13px;color:var(--emerald-950);margin-bottom:10px;">Input Warna Kustom (Opsional)</div>
+            <div class="grid-3" style="gap:10px;">
+              <div class="field" style="margin:0;">
+                <label for="set_color_primary">Warna Primer (Header/Tombol)</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="pick_color_primary" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(cfg.color_primary) ? esc(cfg.color_primary) : esc((THEME_PRESETS[cfg.theme_preset] || THEME_PRESETS.mint_sand).vars["--emerald-800"])}" style="width:40px;height:36px;padding:2px;border:1px solid var(--slate-200);border-radius:6px;background:#fff;cursor:pointer;" />
+                  <input id="set_color_primary" type="text" placeholder="#1b3a33" maxlength="7" value="${esc(cfg.color_primary)}" style="flex:1;" />
+                </div>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_color_secondary">Warna Sekunder (Aksen/Progres)</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="pick_color_secondary" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(cfg.color_secondary) ? esc(cfg.color_secondary) : esc((THEME_PRESETS[cfg.theme_preset] || THEME_PRESETS.mint_sand).vars["--emerald-600"])}" style="width:40px;height:36px;padding:2px;border:1px solid var(--slate-200);border-radius:6px;background:#fff;cursor:pointer;" />
+                  <input id="set_color_secondary" type="text" placeholder="#3e8375" maxlength="7" value="${esc(cfg.color_secondary)}" style="flex:1;" />
+                </div>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_color_bg">Warna Latar Halaman</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="pick_color_bg" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(cfg.color_bg) ? esc(cfg.color_bg) : esc((THEME_PRESETS[cfg.theme_preset] || THEME_PRESETS.mint_sand).vars["--bg"])}" style="width:40px;height:36px;padding:2px;border:1px solid var(--slate-200);border-radius:6px;background:#fff;cursor:pointer;" />
+                  <input id="set_color_bg" type="text" placeholder="#f3f8f6" maxlength="7" value="${esc(cfg.color_bg)}" style="flex:1;" />
+                </div>
+              </div>
+            </div>
+            <div class="alert alert-info" style="margin:10px 0 0;font-size:12px;line-height:1.55;">
+              <strong>Ketentuan Input Preset Warna:</strong>
+              <ul style="margin:4px 0 0 18px;padding:0;">
+                <li>Format wajib kode hex <strong>6 digit</strong> diawali <code>#</code> (contoh: <code>#1b3a33</code>).</li>
+                <li>Pastikan kontras teks terhadap latar nyaman dibaca (disarankan minimal <strong>4.5:1</strong>, hindari teks terang di atas latar terang).</li>
+                <li><strong>Primer:</strong> tombol utama &amp; judul · <strong>Sekunder:</strong> progres &amp; aksen · <strong>Latar:</strong> canvas halaman.</li>
+                <li>Kosongkan kolom untuk memakai warna bawaan dari preset yang dipilih.</li>
+              </ul>
+            </div>
+          </div>
+          <div style="margin-bottom:16px;padding:12px 14px;background:var(--sand-soft);border:1px solid var(--sand-border);border-radius:10px;">
+            <div style="font-weight:700;font-size:13px;color:var(--emerald-950);margin-bottom:10px;">Tipografi (Jenis, Warna &amp; Style Font)</div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin:0;">
+                <label for="set_font_family">Jenis Font</label>
+                <select id="set_font_family">
+                  ${FONT_OPTIONS.map((f) => `<option value="${esc(f.value)}" ${cfg.font_family === f.value ? "selected" : ""}>${esc(f.label)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_font_color">Warna Font Utama</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="pick_font_color" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(cfg.font_color) ? esc(cfg.font_color) : "#1d2d29"}" style="width:40px;height:36px;padding:2px;border:1px solid var(--slate-200);border-radius:6px;background:#fff;cursor:pointer;" />
+                  <input id="set_font_color" type="text" placeholder="#1d2d29" maxlength="7" value="${esc(cfg.font_color)}" style="flex:1;" />
+                </div>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_font_style">Style Font</label>
+                <select id="set_font_style">
+                  <option value="normal" ${cfg.font_style !== "italic" ? "selected" : ""}>Normal (Tegak)</option>
+                  <option value="italic" ${cfg.font_style === "italic" ? "selected" : ""}>Italic (Miring)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_font_weight">Ketebalan Font</label>
+                <select id="set_font_weight">
+                  <option value="400" ${cfg.font_weight === "400" ? "selected" : ""}>Regular (400)</option>
+                  <option value="500" ${cfg.font_weight === "500" ? "selected" : ""}>Medium (500)</option>
+                  <option value="600" ${cfg.font_weight === "600" ? "selected" : ""}>Semi-Bold (600)</option>
+                  <option value="700" ${cfg.font_weight === "700" ? "selected" : ""}>Bold (700)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="set_site_name">Nama Majelis / Lembaga</label><input id="set_site_name" type="text" value="${esc(cfg.site_name)}" required /></div>
+            <div class="field"><label for="set_site_subtitle">Subjudul Header</label><input id="set_site_subtitle" type="text" value="${esc(cfg.site_subtitle)}" required /></div>
+          </div>
+          <div class="field"><label for="set_hero_title">Judul Hero Beranda</label><input id="set_hero_title" type="text" value="${esc(cfg.hero_title)}" required /></div>
+          <div class="field"><label for="set_hero_p1">Paragraf Pembuka 1</label><textarea id="set_hero_p1" rows="3">${esc(cfg.hero_p1)}</textarea></div>
+          <div class="field"><label for="set_hero_p2">Paragraf Pembuka 2</label><textarea id="set_hero_p2" rows="3">${esc(cfg.hero_p2)}</textarea></div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="set_closing_title">Judul Penutup Beranda</label><input id="set_closing_title" type="text" value="${esc(cfg.closing_title)}" /></div>
+            <div class="field"><label for="set_closing_tagline">Tagline Penutup</label><input id="set_closing_tagline" type="text" value="${esc(cfg.closing_tagline)}" /></div>
+          </div>
+          <div class="field"><label for="set_closing_body">Pesan Penutup Beranda</label><textarea id="set_closing_body" rows="3">${esc(cfg.closing_body)}</textarea></div>
+          <hr style="border:0;border-top:1px solid var(--slate-200);margin:16px 0;" />
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="set_admin_wa">Nomor WhatsApp Admin (62...)</label><input id="set_admin_wa" type="text" value="${esc(cfg.admin_wa)}" /></div>
+            <div class="field"><label for="set_admin_email">Email Admin</label><input id="set_admin_email" type="email" value="${esc(cfg.admin_email)}" /></div>
+          </div>
+          <div class="grid-3" style="gap:10px;">
+            <div class="field"><label for="set_bank1_name">Bank 1</label><input id="set_bank1_name" type="text" value="${esc(cfg.bank1_name)}" /></div>
+            <div class="field"><label for="set_bank1_no">No. Rekening 1</label><input id="set_bank1_no" type="text" value="${esc(cfg.bank1_no)}" /></div>
+            <div class="field"><label for="set_bank1_holder">Atas Nama 1</label><input id="set_bank1_holder" type="text" value="${esc(cfg.bank1_holder)}" /></div>
+          </div>
+          <div class="grid-3" style="gap:10px;">
+            <div class="field"><label for="set_bank2_name">Bank 2</label><input id="set_bank2_name" type="text" value="${esc(cfg.bank2_name)}" /></div>
+            <div class="field"><label for="set_bank2_no">No. Rekening 2</label><input id="set_bank2_no" type="text" value="${esc(cfg.bank2_no)}" /></div>
+            <div class="field"><label for="set_bank2_holder">Atas Nama 2</label><input id="set_bank2_holder" type="text" value="${esc(cfg.bank2_holder)}" /></div>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--slate-200);margin:16px 0;" />
+          <div class="field" style="max-width:280px;"><label for="set_unit_price">Harga per Paket (Rp)</label><input id="set_unit_price" type="number" min="100000" max="50000000" step="50000" value="${esc(cfg.unit_price)}" required /></div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="set_sapi_name">Judul Paket Sapi</label><input id="set_sapi_name" type="text" value="${esc(cfg.sapi_name)}" /></div>
+            <div class="field"><label for="set_kambing_name">Judul Paket Kambing</label><input id="set_kambing_name" type="text" value="${esc(cfg.kambing_name)}" /></div>
+          </div>
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="set_sapi_desc">Deskripsi Paket Sapi</label><textarea id="set_sapi_desc" rows="2">${esc(cfg.sapi_desc)}</textarea></div>
+            <div class="field"><label for="set_kambing_desc">Deskripsi Paket Kambing</label><textarea id="set_kambing_desc" rows="2">${esc(cfg.kambing_desc)}</textarea></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" type="submit" id="saveSiteSettingsBtn" style="width:auto;">Simpan Pengaturan</button>
+            <button class="btn btn-outline btn-sm" type="button" id="resetSiteSettingsBtn" style="width:auto;">Kembalikan ke Bawaan</button>
+          </div>
+          <div id="siteSettingsMsg" class="hidden" style="margin-top:12px;"></div>
+        </form>
+      </div>
+    `;
   } else if (state.adminTab === "C") {
     const enrichedUsers = (p.users || [])
       .map((u) => {
@@ -3325,6 +3632,7 @@ async function renderAdmin(forceFresh = false) {
       <button class="admin-tab ${state.adminTab === "A" ? "active" : ""}" type="button" onclick="setAdminTab('A')">A. Daftar Shohibul Qurban</button>
       ${isMaster ? `<button class="admin-tab ${state.adminTab === "B" ? "active" : ""}" type="button" onclick="setAdminTab('B')">B. Tambah Akun Admin</button>` : ""}
       <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Daftar Akun</button>
+      ${isMaster ? `<button class="admin-tab ${state.adminTab === "D" ? "active" : ""}" type="button" onclick="setAdminTab('D')">D. Pengaturan Website</button>` : ""}
     </div>
 
     ${bodyHtml}
@@ -3341,6 +3649,94 @@ async function renderAdmin(forceFresh = false) {
   el("accSortSelect")?.addEventListener("change", (e) => {
     state.accSort = e.target.value;
     renderAdmin(false);
+  });
+  el("themePresetGroup")?.querySelectorAll("[data-theme-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.getAttribute("data-theme-preset");
+      if (el("set_theme_preset")) el("set_theme_preset").value = k;
+      ["color_primary", "color_secondary", "color_bg"].forEach((ck) => {
+        if (el("set_" + ck)) el("set_" + ck).value = "";
+      });
+      const pv = (THEME_PRESETS[k] || THEME_PRESETS.mint_sand).vars;
+      if (el("pick_color_primary")) el("pick_color_primary").value = pv["--emerald-800"];
+      if (el("pick_color_secondary")) el("pick_color_secondary").value = pv["--emerald-600"];
+      if (el("pick_color_bg")) el("pick_color_bg").value = pv["--bg"];
+      applyThemePreset(k);
+      applyTypographyAndColors({
+        ...(state.siteSettings || DEFAULT_SITE_SETTINGS),
+        theme_preset: k, color_primary: "", color_secondary: "", color_bg: "",
+        font_family: el("set_font_family")?.value || "system",
+        font_color: el("set_font_color")?.value || "",
+        font_style: el("set_font_style")?.value || "normal",
+        font_weight: el("set_font_weight")?.value || "400"
+      });
+      el("themePresetGroup").querySelectorAll("[data-theme-preset]").forEach((b) => {
+        b.className = "btn btn-sm " + (b === btn ? "btn-primary" : "btn-outline");
+      });
+    });
+  });
+  const livePreviewStyle = () => {
+    applyThemePreset(el("set_theme_preset")?.value || "mint_sand");
+    applyTypographyAndColors({
+      color_primary: el("set_color_primary")?.value.trim() || "",
+      color_secondary: el("set_color_secondary")?.value.trim() || "",
+      color_bg: el("set_color_bg")?.value.trim() || "",
+      font_family: el("set_font_family")?.value || "system",
+      font_color: el("set_font_color")?.value.trim() || "",
+      font_style: el("set_font_style")?.value || "normal",
+      font_weight: el("set_font_weight")?.value || "400"
+    });
+  };
+  ["color_primary", "color_secondary", "color_bg", "font_color"].forEach((ck) => {
+    const picker = el("pick_" + ck);
+    const txt = el("set_" + ck);
+    picker?.addEventListener("input", () => {
+      if (txt) txt.value = picker.value;
+      livePreviewStyle();
+    });
+    txt?.addEventListener("input", () => {
+      const v = txt.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v) && picker) picker.value = v;
+      livePreviewStyle();
+    });
+  });
+  ["set_font_family", "set_font_style", "set_font_weight"].forEach((id) => {
+    el(id)?.addEventListener("change", livePreviewStyle);
+  });
+  el("resetSiteSettingsBtn")?.addEventListener("click", () => {
+    applySiteSettings(DEFAULT_SITE_SETTINGS);
+    renderHero();
+    renderAdmin(false);
+  });
+  el("siteSettingsForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = el("saveSiteSettingsBtn");
+    const msg = el("siteSettingsMsg");
+    const payload = {};
+    Object.keys(DEFAULT_SITE_SETTINGS).forEach((k) => {
+      const inp = el("set_" + k);
+      if (inp) payload[k] = inp.value.trim();
+    });
+    if (btn) { btn.disabled = true; btn.textContent = "Menyimpan..."; }
+    try {
+      const res = await apiPost("master.update_settings", { settings: payload });
+      applySiteSettings(res.site_settings || payload);
+      state.publicSummaryCache = null;
+      renderHero();
+      if (msg) {
+        msg.className = "alert alert-info";
+        msg.textContent = res.message || "Pengaturan website berhasil disimpan.";
+        msg.classList.remove("hidden");
+      }
+    } catch (err) {
+      if (msg) {
+        msg.className = "alert alert-err";
+        msg.textContent = err.message || "Gagal menyimpan pengaturan.";
+        msg.classList.remove("hidden");
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Simpan Pengaturan"; }
+    }
   });
   el("accPkgSelect")?.addEventListener("change", (e) => {
     state.accPkgFilter = e.target.value;
