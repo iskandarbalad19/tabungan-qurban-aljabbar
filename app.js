@@ -467,6 +467,7 @@ function syncNavState() {
     el("drawerDaftarBtn")?.classList.toggle("hidden", !showDaftarProgram);
     el("drawerTabunganBtn")?.classList.toggle("hidden", isAdmin);
     el("drawerSetoranBtn")?.classList.toggle("hidden", isAdmin);
+    el("drawerTambahPaketBtn")?.classList.toggle("hidden", isAdmin);
     el("topLaporanBtn")?.classList.toggle("hidden", isAdmin);
     el("drawerLaporanBtn")?.classList.toggle("hidden", isAdmin);
   } else {
@@ -480,6 +481,7 @@ function syncNavState() {
     el("drawerDaftarBtn")?.classList.remove("hidden");
     el("drawerTabunganBtn")?.classList.remove("hidden");
     el("drawerSetoranBtn")?.classList.remove("hidden");
+    el("drawerTambahPaketBtn")?.classList.add("hidden");
     el("topLaporanBtn")?.classList.add("hidden");
     el("drawerLaporanBtn")?.classList.add("hidden");
   }
@@ -845,7 +847,7 @@ function showView(view) {
   });
 
   document.querySelectorAll(".top-link").forEach((b) => {
-    const isProgramSub = view === "tabungan-anda" || view === "pembayaran-setoran";
+    const isProgramSub = view === "tabungan-anda" || view === "pembayaran-setoran" || (Boolean(state.user) && view === "daftar-program");
     if (b.id === "programDropdownBtn") {
       b.classList.toggle("active", isProgramSub);
     } else {
@@ -1294,8 +1296,8 @@ async function renderDaftarProgram() {
   el("viewDaftarProgram").innerHTML = `
     <div class="section-head">
       <div>
-        <h2 class="section-title">Daftar Tabungan Qurban</h2>
-        <p class="section-sub">Tabungan qurban kolektif 1/7 sapi & kambing Rp 4.000.000 / jamaah, status kelompok, dan pendaftaran calon Shohibul.</p>
+        <h2 class="section-title">${state.user && state.user.role === "shohibul" && !isNewNwShohibul() ? "Tambah Paket Qurban" : "Daftar Tabungan Qurban"}</h2>
+        <p class="section-sub">${state.user && state.user.role === "shohibul" && !isNewNwShohibul() ? "Tambahkan porsi sapi kolektif atau kambing qurban langsung ke target database Shohibul Anda." : "Tabungan qurban kolektif 1/7 sapi & kambing Rp 4.000.000 / jamaah, status kelompok, dan pendaftaran calon Shohibul."}</p>
       </div>
     </div>
 
@@ -1312,11 +1314,10 @@ async function renderDaftarProgram() {
       <div class="grid-3">${renderGroupsGridHtml(groups, true, pubErr)}</div>
     </div>
 
-    ${state.user && state.user.role === "shohibul" && !isNewNwShohibul() ? "" : `
     <div class="card" id="formulirPendaftaranCard">
       ${state.user && state.user.role === "shohibul" ? `
-      <h3 class="card-title">Pilih Paket Tabungan Qurban Anda</h3>
-      <p class="card-desc">Akun Anda (<strong>${esc(state.user.full_name)}</strong>) sudah aktif. Pilih paket qurban dan rencana setoran Anda di bawah ini — sistem akan memverifikasi dan mengaktifkan dashboard tabungan Anda secara otomatis.</p>` : `
+      <h3 class="card-title">${isNewNwShohibul() ? "Pilih Paket Tabungan Qurban Anda" : "Tambah Paket Qurban"}</h3>
+      <p class="card-desc">${isNewNwShohibul() ? `Akun Anda (<strong>${esc(state.user.full_name)}</strong>) sudah aktif. Pilih paket qurban dan rencana setoran Anda di bawah ini — sistem akan memverifikasi dan mengaktifkan dashboard tabungan Anda secara otomatis.` : `Akun Anda (<strong>${esc(state.user.full_name)}</strong>) sudah aktif. Pilih tambahan porsi sapi atau kambing di bawah ini — target baru langsung terekap otomatis di database Shohibul.`}</p>` : `
       <h3 class="card-title">Formulir Pendaftaran Qurban Kolektif</h3>
       <p class="card-desc">Aturan: <strong>1 akun 1 nama</strong>. Pendaftaran baru menunggu persetujuan Admin sebelum dapat masuk dan menyetor.</p>`}
       <form id="inlineRegisterForm" style="max-width:540px;">
@@ -1419,7 +1420,7 @@ async function renderDaftarProgram() {
         <button class="btn btn-gold" type="submit">Kirim Pendaftaran Shohibul</button>
       </form>
       <div id="inlineRegMsg" class="hidden" style="margin-top:12px;"></div>
-    </div>` }
+    </div>
   `;
 
   const UNIT_PRICE = 4000000;
@@ -1473,7 +1474,7 @@ async function renderDaftarProgram() {
 
   if (state.user && state.user.role === "shohibul") {
     const subBtn = el("inlineRegisterForm")?.querySelector('button[type="submit"]');
-    if (subBtn) subBtn.textContent = "Konfirmasi & Aktifkan Paket";
+    if (subBtn) subBtn.textContent = isNewNwShohibul(state.user) ? "Konfirmasi & Aktifkan Paket" : "+ Tambah Paket ke Database Shohibul";
   }
 
   el("inlineRegisterForm")?.addEventListener("submit", async (e) => {
@@ -1485,20 +1486,23 @@ async function renderDaftarProgram() {
     const targetAmount = qty * UNIT_PRICE;
     try {
       if (state.user && state.user.role === "shohibul") {
+        const isAddPkg = !isNewNwShohibul(state.user);
         const selRes = await apiPost("program.select", {
           program_id: pkg === "kambing" ? "PRG-KAMBING-2027" : "PRG-LIMOSIN-2027",
-          qty
+          qty,
+          mode: isAddPkg ? "add" : "set"
         });
         state.user = { ...(state.user || {}), ...(selRes.user || {}) };
         state.balance = selRes.balance || state.balance;
         state.myDepositsCache = null;
+        state.adminDataCache = null;
         state._mineCacheTs = 0;
         syncNavState();
         renderHero();
         box.className = "alert alert-info";
-        box.textContent = `${selRes.message} Target: ${fmtRp(selRes.balance?.target_amount || targetAmount)}`;
+        box.textContent = `${isAddPkg ? "Paket qurban berhasil ditambahkan ke database Shohibul." : selRes.message} Target terbaru: ${fmtRp(selRes.balance?.target_amount || targetAmount)}`;
         box.classList.remove("hidden");
-        setTimeout(() => showView("tabungan-anda"), 700);
+        setTimeout(() => showView("tabungan-anda"), 800);
         return;
       }
       const subBtn = el("inlineRegisterForm")?.querySelector('button[type="submit"]');
@@ -1529,6 +1533,101 @@ async function renderDaftarProgram() {
     }
   });
 }
+
+function getShohibulPackages(obj) {
+  if (obj && Array.isArray(obj.packages)) return obj.packages;
+  if (obj && typeof obj.packages_json === "string" && obj.packages_json.trim()) {
+    try {
+      const parsed = JSON.parse(obj.packages_json);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (_) {}
+  }
+  const target = Number((obj && obj.target_amount) || 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+  const pid = String((obj && obj.program_id) || "PRG-LIMOSIN-2027").toUpperCase();
+  const isKambing = pid.includes("KAMBING") || String((obj && obj.group_label) || "").toLowerCase().includes("kambing");
+  const qty = Math.max(1, Math.round(target / 4000000));
+  return [{
+    pkg_id: "PKG-1",
+    program_id: pid,
+    qty,
+    amount: target,
+    label: isKambing ? `${qty} Ekor Kambing` : `${qty}/7 Sapi Kolektif`,
+    group_label: String((obj && obj.group_label) || "").trim()
+  }];
+}
+
+function computePackageSlice(packages, activeIdx, verifiedTotal) {
+  const pkgs = Array.isArray(packages) && packages.length ? packages : getShohibulPackages({});
+  const totalTarget = pkgs.reduce((s, p) => s + Number(p.amount || 0), 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+  const totalVerified = Math.max(0, Number(verifiedTotal || 0));
+  if (activeIdx === "all" || pkgs.length < 2) {
+    const rem = Math.max(totalTarget - totalVerified, 0);
+    const pct = totalTarget > 0 ? Math.min(Math.round((totalVerified / totalTarget) * 1000) / 10, 100) : 0;
+    return { label: "Semua Paket", target: totalTarget, verified: totalVerified, remaining: rem, pct, remPct: Math.max(Math.round((100 - pct) * 10) / 10, 0) };
+  }
+  let pool = totalVerified;
+  const idx = Math.max(0, Math.min(pkgs.length - 1, Number(activeIdx)));
+  let slice = null;
+  pkgs.forEach((p, i) => {
+    const amt = Number(p.amount || 0) || 4000000;
+    const alloc = Math.min(pool, amt);
+    pool = Math.max(pool - alloc, 0);
+    if (i === idx) {
+      const rem = Math.max(amt - alloc, 0);
+      const pct = amt > 0 ? Math.min(Math.round((alloc / amt) * 1000) / 10, 100) : 0;
+      slice = { label: `Paket ${i + 1}: ${p.label || (p.qty + " Bagian")}`, target: amt, verified: alloc, remaining: rem, pct, remPct: Math.max(Math.round((100 - pct) * 10) / 10, 0) };
+    }
+  });
+  return slice;
+}
+
+function buildPackageTabsHtml(packages, activeIdx, onclickFn) {
+  if (!Array.isArray(packages) || packages.length < 2) return "";
+  const tabBtn = (val, text, isActive) =>
+    `<button type="button" class="btn btn-sm ${isActive ? "btn-primary" : "btn-outline"}" style="width:auto;" onclick="${onclickFn}('${val}')">${esc(text)}</button>`;
+  return `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      ${tabBtn("all", `Semua Paket (${packages.length})`, activeIdx === "all")}
+      ${packages.map((p, i) => tabBtn(i, `Paket ${i + 1}: ${p.label || "Qurban"}`, String(activeIdx) === String(i))).join("")}
+    </div>
+  `;
+}
+
+window.setMyPackageTab = (val) => {
+  state.activePkgIdx = val === "all" ? "all" : Number(val);
+  renderTabunganAnda();
+};
+
+function getActiveShohibulId() {
+  if (!state.user || state.user.role !== "shohibul") return "";
+  return state.activeShohibulId || state.user.shohibul_id || "";
+}
+
+function buildManagedSwitcherHtml() {
+  const list = (state.user && Array.isArray(state.user.managed_shohibuls)) ? state.user.managed_shohibuls : [];
+  if (list.length < 2) return "";
+  const activeId = getActiveShohibulId();
+  return `
+    <div class="card" style="margin-bottom:14px;padding:12px 14px;background:#f5f9f6;border:1px solid #cce0d5;">
+      <div class="row-sub" style="margin-bottom:8px;font-weight:700;color:#123c31;">Pilih Profil Shohibul (${list.length} Nama dalam 1 Akun)</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${list.map((p) => {
+          const isAct = p.shohibul_id === activeId;
+          return `<button type="button" class="btn btn-sm ${isAct ? "btn-primary" : "btn-outline"}" style="width:auto;" onclick="switchManagedShohibul('${esc(p.shohibul_id)}')">${esc(p.full_name)} <span style="opacity:0.85;">(${esc(p.shohibul_code)})</span></button>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+window.switchManagedShohibul = async (shohibulId) => {
+  state.activeShohibulId = shohibulId;
+  state.activePkgIdx = "all";
+  state.myDepositsCache = null;
+  state._mineCacheTs = 0;
+  if (state.activeView === "pembayaran-setoran") await renderPembayaranSetoran();
+  else await renderTabunganAnda();
+};
 
 async function renderTabunganAnda() {
   if (!state.user) {
@@ -1566,7 +1665,7 @@ async function renderTabunganAnda() {
   let data = state.myDepositsCache;
   if (!data) {
     try {
-      data = await apiPost("deposits.mine");
+      data = await apiPost("deposits.mine", getActiveShohibulId() ? { shohibul_id: getActiveShohibulId() } : {});
       state.myDepositsCache = data;
       state._mineCacheTs = Date.now();
     } catch (err) {
@@ -1579,10 +1678,15 @@ async function renderTabunganAnda() {
   state.balance = data.balance;
   renderHero();
   const bal = data.balance;
-  const effTarget = Number(bal.target_amount || 0) > 0 ? Number(bal.target_amount) : CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
-  const effRemaining = Math.max(effTarget - Number(bal.verified_balance || 0), 0);
-  const pctPaid = Math.min(Math.round((Number(bal.verified_balance || 0) / effTarget) * 1000) / 10, 100);
-  const pctRem = Math.max(Math.round((100 - pctPaid) * 10) / 10, 0);
+  const myPackages = getShohibulPackages(bal);
+  const activePkgIdx = state.activePkgIdx !== undefined ? state.activePkgIdx : "all";
+  const slice = computePackageSlice(myPackages, activePkgIdx, bal.verified_balance);
+  const effTarget = slice.target;
+  const effVerified = slice.verified;
+  const effRemaining = slice.remaining;
+  const pctPaid = slice.pct;
+  const pctRem = slice.remPct;
+  const pkgTabsHtml = buildPackageTabsHtml(myPackages, activePkgIdx, "setMyPackageTab");
   const isShohibul = state.user.role === "shohibul";
 
 
@@ -1607,11 +1711,13 @@ async function renderTabunganAnda() {
       </div>
     </div>
 
+    ${buildManagedSwitcherHtml()}
     ${emptySavingsBanner}
+    ${pkgTabsHtml}
 
     <div class="hero-panel" style="margin-bottom:16px;max-width:520px;">
-      <div class="hero-panel-label">Saldo Tervalidasi Anda (${pctPaid}%)</div>
-      <div class="hero-panel-amount">${fmtRp(bal.verified_balance)}</div>
+      <div class="hero-panel-label">${esc(slice.label)} · Tervalidasi (${pctPaid}%)</div>
+      <div class="hero-panel-amount">${fmtRp(effVerified)}</div>
       <div class="progress-track"><div class="progress-fill" style="width:${pctPaid}%"></div></div>
       <div class="hero-panel-grid">
         <div>
@@ -1626,7 +1732,7 @@ async function renderTabunganAnda() {
     </div>
 
     <div class="grid-3" style="margin-bottom:16px;">
-      <div class="kpi-box"><div class="kpi-label">Dana Tersetor (Terverifikasi)</div><div class="kpi-val">${fmtRp(bal.verified_balance)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">Dana Tersetor (Terverifikasi)</div><div class="kpi-val">${fmtRp(effVerified)}</div></div>
       <div class="kpi-box kpi-gold"><div class="kpi-label">Kekurangan Dana</div><div class="kpi-val">${fmtRp(effRemaining)}</div></div>
       <div class="kpi-box"><div class="kpi-label">Target Tabungan (${pctPaid}%)</div><div class="kpi-val">${fmtRp(effTarget)}</div></div>
     </div>
@@ -1638,7 +1744,7 @@ async function renderTabunganAnda() {
         <div class="chart-seg-slate" style="width:${pctRem}%;"></div>
       </div>
       <div class="chart-legend">
-        <div class="legend-item"><span class="legend-dot dot-emerald"></span><strong>Terkumpul: ${pctPaid}%</strong> (${fmtRp(bal.verified_balance)})</div>
+        <div class="legend-item"><span class="legend-dot dot-emerald"></span><strong>Terkumpul: ${pctPaid}%</strong> (${fmtRp(effVerified)})</div>
         <div class="legend-item"><span class="legend-dot dot-slate"></span><strong>Kekurangan: ${pctRem}%</strong> (${fmtRp(effRemaining)})</div>
       </div>
     </div>
@@ -1797,7 +1903,7 @@ async function renderPembayaranSetoran() {
   if (!data) {
     container.innerHTML = `<div class="card"><p class="card-desc" style="margin:0;">Memuat formulir pembayaran setoran...</p></div>`;
     try {
-      data = await apiPost("deposits.mine");
+      data = await apiPost("deposits.mine", getActiveShohibulId() ? { shohibul_id: getActiveShohibulId() } : {});
       state.myDepositsCache = data;
       state._mineCacheTs = Date.now();
     } catch (err) {
@@ -1816,6 +1922,8 @@ async function renderPembayaranSetoran() {
       </div>
       <button class="btn btn-outline btn-sm" type="button" style="width:auto;" onclick="showView('tabungan-anda')">← Lihat Saldo Tervalidasi</button>
     </div>
+
+    ${buildManagedSwitcherHtml()}
 
     <div id="receiptArea" class="hidden"></div>
 
@@ -1864,6 +1972,7 @@ async function submitDepositHandler(e) {
     destination_bank: method === "transfer" ? el("depBank").value : (method === "qris" ? "QRIS" : ""),
     notes: el("depNotes").value.trim(),
     client_submitted_at: new Date().toISOString(),
+    shohibul_id: getActiveShohibulId(),
     idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
   };
   if (submitBtn) {
@@ -1880,7 +1989,7 @@ async function submitDepositHandler(e) {
     const res = await apiPost("deposits.submit", payload);
     state.myDepositsCache = null;
     state.adminDataCache = null;
-    const fresh = await apiPost("deposits.mine").catch(() => null);
+    const fresh = await apiPost("deposits.mine", getActiveShohibulId() ? { shohibul_id: getActiveShohibulId() } : {}).catch(() => null);
     if (fresh) {
       state.myDepositsCache = fresh;
       state.balance = fresh.balance;
@@ -2559,25 +2668,62 @@ async function renderAdmin(forceFresh = false) {
     .map((x) => ({ ...x, _pkg: getPkgType(x) }))
     .filter((x) => state.shbPkgFilter === "ALL" || x._pkg === state.shbPkgFilter);
   const sortedParticipants = sortAdminItems(enrichedParticipants, state.shbSort);
+  const allDepsForPkg = state.adminDataCache?.allRes?.deposits || [];
   const shbTableRows = buildGroupedRows(sortedParticipants, state.shbSort, 6, (x, idx) => {
     const missingData = !String(x.email || "").trim() || !String(x.address || "").trim();
+    const pkgs = getShohibulPackages(x);
+    const verifiedSum = allDepsForPkg
+      .filter((d) => d && d.shohibul_id === x.shohibul_id && d.status === "verified" && !d.deleted_at)
+      .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+    const expanded = Boolean(state._expandedShbPkgs && state._expandedShbPkgs.has(x.shohibul_id));
+    const pkgSubRows = pkgs.map((p, pi) => {
+      const isK = String(p.program_id || "").toUpperCase().includes("KAMBING");
+      const sl = computePackageSlice(pkgs, pi, verifiedSum);
+      const grpTxt = p.group_label ? ` · ${esc(p.group_label)}` : "";
+      const canDelPkg = true;
+      return `
+      <tr class="shb-pkg-subrow${expanded ? "" : " hidden"}" data-parent-shb="${esc(x.shohibul_id)}" style="background:#faf8f2;">
+        <td></td>
+        <td colspan="2" style="padding:8px 12px 8px 24px;font-size:12.5px;">
+          <strong style="color:#123c31;">Paket ${pi + 1}:</strong> ${isK ? "Kambing" : "Qurban Kolektif Sapi"}
+          <span class="badge ${isK ? "b-pending" : "b-verified"}" style="margin-left:6px;">${esc(p.label || (isK ? "1 Ekor Kambing" : "1/7 Sapi Kolektif"))}</span>${grpTxt}
+          <div class="row-sub">Terisi: <strong>${fmtRp(sl.verified)}</strong> (${sl.pct}%) · Kekurangan: ${fmtRp(sl.remaining)}</div>
+        </td>
+        <td style="font-size:12px;">
+          <span class="badge ${sl.remaining === 0 ? "b-verified" : "b-pending"}">${sl.remaining === 0 ? "Lunas" : "Berjalan"}</span>
+        </td>
+        <td class="num" style="font-size:12.5px;">${fmtRp(sl.target)}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="openShohibulDetail('${esc(x.shohibul_id)}', ${pi})">Detail</button>
+          ${canDelPkg ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteShohibulPackage('${esc(x.shohibul_id)}', '${esc(p.pkg_id || ("PKG-" + (pi + 1)))}', '${esc(p.label || "Paket")}')">Hapus</button>` : ""}
+        </td>
+      </tr>`;
+    }).join("");
     return `
     <tr class="shb-row" data-search="${esc(((x.full_name || "") + " " + (x.shohibul_code || "") + " " + (x.group_label || "") + " " + (x.username || "") + " " + (x.email || "") + " " + (x.address || "") + " " + getPkgLabel(x._pkg)).toLowerCase())}">
       <td>${idx + 1}</td>
-      <td><button type="button" onclick="openShohibulDetail('${esc(x.shohibul_id)}')" style="background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:#123c31;font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(18,60,49,0.28);text-underline-offset:3px;" title="Lihat rincian data diri">${esc(x.full_name)}</button><div class="row-sub">${esc(x.shohibul_code)} · @${esc(x.username || "-")}</div></td>
+      <td>
+        <button type="button" onclick="openShohibulDetail('${esc(x.shohibul_id)}')" style="background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;color:#123c31;font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:rgba(18,60,49,0.28);text-underline-offset:3px;" title="Lihat rincian data diri">${esc(x.full_name)}</button>
+        <div class="row-sub">${esc(x.shohibul_code)} · @${esc(x.username || "-")}${x.owner_username && x.owner_username !== x.username ? ` · <span class="badge b-info" style="font-size:10.5px;">Dikelola: @${esc(x.owner_username)}</span>` : ""}</div>
+        <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin-top:5px;padding:2px 8px;font-size:11.5px;" onclick="toggleShbPkgDropdown('${esc(x.shohibul_id)}')">${expanded ? "▴ Sembunyikan" : "▾ Lihat"} ${pkgs.length} Paket</button>
+      </td>
       <td>
         <div>${esc(x.phone || "—")}</div>
         ${x.email ? `<div class="row-sub">${esc(x.email)}</div>` : ""}
         ${x.address ? `<div class="row-sub" style="max-width:220px;">${esc(x.address)}</div>` : ""}
         ${missingData ? `<span class="badge b-pending" style="margin-top:3px;">Data Belum Lengkap</span>` : ""}
       </td>
-      <td>${esc(x.group_label || "—")}<div class="row-sub"><span class="badge ${x._pkg === "kambing" ? "b-pending" : "b-verified"}" style="margin-top:2px;">${esc(getPkgLabel(x._pkg))}</span></div></td>
+      <td>${esc(x.group_label || "—")}<div class="row-sub" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">${pkgs.map((p, i) => {
+        const isK = String(p.program_id || "").toUpperCase().includes("KAMBING");
+        return `<span class="badge ${isK ? "b-pending" : "b-verified"}">P${i + 1}: ${esc(p.label || getPkgLabel(isK ? "kambing" : "sapi"))}</span>`;
+      }).join("")}</div></td>
       <td class="num">${fmtRp(Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL)}</td>
       <td style="white-space:nowrap;">
         <button class="btn btn-outline btn-sm" type="button" onclick="openEditShohibul('${esc(x.shohibul_id)}')">Ubah</button>
         <button class="btn btn-danger btn-sm" type="button" onclick="deleteShohibul('${esc(x.shohibul_id)}')">Hapus</button>
       </td>
     </tr>
+    ${pkgSubRows}
   `;
   });
 
@@ -3259,6 +3405,7 @@ window.openPendingUserDetail = (userId) => {
       </div>
     </div>
 
+    ${detailPkgTabs}
     <div>
       <div style="${rowStyle}"><span style="${lblStyle}">1. Nama Lengkap</span><strong style="${valStyle}">${esc(u.full_name || "—")}</strong></div>
       <div style="${rowStyle}"><span style="${lblStyle}">2. No. WhatsApp</span><div style="${valStyle}">${waHtml}</div></div>
@@ -3280,7 +3427,50 @@ window.closeShohibulDetail = () => {
   el("shohibulDetailModal")?.classList.add("hidden");
 };
 
-window.openShohibulDetail = (shohibulId) => {
+window.saveShohibulOwnerLink = async (shohibulId) => {
+  const ownerUserId = el("linkOwnerSelect")?.value || "";
+  try {
+    const res = await apiPost("admin.link_shohibul_owner", { shohibul_id: shohibulId, owner_user_id: ownerUserId });
+    alert(res.message || "Tautan akun berhasil disimpan.");
+    state.adminDataCache = null;
+    closeShohibulDetail();
+    await renderAdmin(true);
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.toggleShbPkgDropdown = (shohibulId) => {
+  if (!state._expandedShbPkgs) state._expandedShbPkgs = new Set();
+  const show = !state._expandedShbPkgs.has(shohibulId);
+  if (show) state._expandedShbPkgs.add(shohibulId);
+  else state._expandedShbPkgs.delete(shohibulId);
+  document.querySelectorAll(`tr[data-parent-shb="${shohibulId}"]`).forEach((tr) => tr.classList.toggle("hidden", !show));
+  const btn = document.querySelector(`button[onclick="toggleShbPkgDropdown('${shohibulId}')"]`);
+  if (btn) {
+    const count = document.querySelectorAll(`tr[data-parent-shb="${shohibulId}"]`).length;
+    btn.textContent = `${show ? "▴ Sembunyikan" : "▾ Lihat"} ${count} Paket`;
+  }
+};
+
+window.deleteShohibulPackage = async (shohibulId, pkgId, label) => {
+  if (!confirm(`Hapus paket "${label}" dari Shohibul ini?\n(Target total akan otomatis disesuaikan ulang.)`)) return;
+  try {
+    await apiPost("admin.delete_package", { shohibul_id: shohibulId, pkg_id: pkgId });
+    state.adminDataCache = null;
+    await renderAdmin(true);
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+window.setDetailPkgTab = (val) => {
+  if (!state._detailShbId) return;
+  window.openShohibulDetail(state._detailShbId, val === "all" ? "all" : Number(val));
+};
+
+window.openShohibulDetail = (shohibulId, activePkgIdx = "all") => {
+  state._detailShbId = shohibulId;
   const x = (adminCache.participants || []).find((p) => p.shohibul_id === shohibulId);
   if (!x) return;
   const body = el("shbDetailBody");
@@ -3305,12 +3495,16 @@ window.openShohibulDetail = (shohibulId) => {
     : st === "rejected" ? "Ditolak" : st;
   const stCls = st === "active" ? "b-verified" : st === "rejected" ? "b-rejected" : "b-pending";
 
-  const targetAmt = Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
+  const shbPkgs = getShohibulPackages(x);
   const allDeps = state.adminDataCache?.allRes?.deposits || [];
-  const verifiedTotal = allDeps
+  const rawVerified = allDeps
     .filter((d) => d && d.shohibul_id === x.shohibul_id && d.status === "verified" && !d.deleted_at)
     .reduce((sum, d) => sum + Number(d.amount || 0), 0);
-  const pct = targetAmt > 0 ? Math.min(Math.round((verifiedTotal / targetAmt) * 1000) / 10, 100) : 0;
+  const pkgSlice = computePackageSlice(shbPkgs, activePkgIdx, rawVerified);
+  const detailPkgTabs = buildPackageTabsHtml(shbPkgs, activePkgIdx, "setDetailPkgTab");
+  const targetAmt = pkgSlice.target;
+  const verifiedTotal = pkgSlice.verified;
+  const pct = pkgSlice.pct;
 
   const waHtml = waDigits.length >= 9
     ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>${esc(phoneRaw)}</span><a href="https://wa.me/${esc(waDigits)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:12px;">Chat WA</a></div>`
@@ -3341,9 +3535,27 @@ window.openShohibulDetail = (shohibulId) => {
       <div style="${rowStyle}"><span style="${lblStyle}">2. No. WhatsApp</span><div style="${valStyle}">${waHtml}</div></div>
       <div style="${rowStyle}"><span style="${lblStyle}">3. Email</span><div style="${valStyle}">${emailHtml}</div></div>
       <div style="${rowStyle}"><span style="${lblStyle}">4. Alamat Rumah</span><div style="${valStyle}">${addrHtml}</div></div>
-      <div style="${rowStyle}"><span style="${lblStyle}">Kelompok &amp; Paket</span><div style="${valStyle}">${esc(grp || "—")} · <span class="badge ${isKambing ? "b-pending" : "b-verified"}">${esc(pkgLabel)}</span></div></div>
+      <div style="${rowStyle}"><span style="${lblStyle}">Kelompok &amp; Paket</span><div style="${valStyle}">${esc(grp || "—")} · ${shbPkgs.map((p, i) => {
+        const isK = String(p.program_id || "").toUpperCase().includes("KAMBING");
+        return `<span class="badge ${isK ? "b-pending" : "b-verified"}" style="margin:2px 0;">P${i + 1}: ${esc(p.label || pkgLabel)}</span>`;
+      }).join(" ")}</div></div>
       <div style="${rowStyle}"><span style="${lblStyle}">Status Akun</span><div style="${valStyle}"><span class="badge ${stCls}">${esc(stLabel)}</span></div></div>
       <div style="${rowStyle};border-bottom:0;"><span style="${lblStyle}">Progres Tabungan</span><div style="${valStyle}"><strong>${fmtRp(verifiedTotal)}</strong> / ${fmtRp(targetAmt)} <span class="row-sub">(${pct}%)</span></div></div>
+    </div>
+
+    <div style="margin-top:12px;padding:12px;background:#f5f9f6;border:1px solid #cce0d5;border-radius:10px;">
+      <label for="linkOwnerSelect" style="display:block;font-size:12.5px;font-weight:700;color:#123c31;margin-bottom:6px;">Tautkan ke 1 Akun Pengelola (Multi-Shohibul)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="linkOwnerSelect" style="flex:1;min-width:200px;">
+          <option value="">— Mandiri (login pakai akun sendiri) —</option>
+          ${(adminCache.participants || [])
+            .filter((p) => p.user_id && p.user_id !== x.user_id)
+            .map((p) => `<option value="${esc(p.user_id)}"${String(x.owner_user_id || "") === String(p.user_id) ? " selected" : ""}>@${esc(p.username || "-")} — ${esc(p.full_name)}</option>`)
+            .join("")}
+        </select>
+        <button class="btn btn-primary btn-sm" type="button" style="width:auto;" onclick="saveShohibulOwnerLink('${esc(x.shohibul_id)}')">Simpan Tautan</button>
+      </div>
+      <div class="row-sub" style="margin-top:4px;font-size:11.5px;">Data Shohibul, setoran, kwitansi, &amp; kuota kelompok tetap utuh dan terpisah.</div>
     </div>
 
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border,#e5e1d6);">

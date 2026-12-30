@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.35" />
+  <link rel="stylesheet" href="style.css?v=2.8.41" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -43,6 +43,10 @@
             <button id="topSetoranBtn" class="drop-item" data-view="pembayaran-setoran" type="button" role="menuitem">
               <strong>Pembayaran Setoran</strong>
               <span>Transfer Bank, QRIS, Tunai, riwayat &amp; kwitansi</span>
+            </button>
+            <button id="topTambahPaketBtn" class="drop-item" data-view="daftar-program" type="button" role="menuitem">
+              <strong>Tambah Paket Qurban</strong>
+              <span>Tambah porsi sapi atau kambing ke target Anda</span>
             </button>
           </div>
         </div>
@@ -103,6 +107,7 @@
       <button id="drawerDaftarBtn" class="nav-item nav-sub" data-view="daftar-program" type="button">Daftar Tabungan Qurban</button>
       <button id="drawerTabunganBtn" class="nav-item nav-sub" data-view="tabungan-anda" type="button">Tabungan Qurban Anda</button>
       <button id="drawerSetoranBtn" class="nav-item nav-sub" data-view="pembayaran-setoran" type="button">Pembayaran Setoran</button>
+      <button id="drawerTambahPaketBtn" class="nav-item nav-sub" data-view="daftar-program" type="button">Tambah Paket Qurban</button>
       <button id="drawerLaporanBtn" class="nav-item hidden" data-view="laporan" type="button">Laporan</button>
       <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
     </nav>
@@ -409,6 +414,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.35"></script>
+  <script src="app.js?v=2.8.41"></script>
 </body>
 </html>
