@@ -1196,10 +1196,6 @@ async function renderBeranda() {
           <h3 class="card-title">${esc(p.name)}</h3>
           <div class="pkg-price">${fmtRp(p.price)} <span class="row-sub" style="font-weight:600;">${esc(p.unitLabel)}</span></div>
           <p class="card-desc">${esc(p.desc)}</p>
-          <div class="actions-inline">
-            <button class="btn btn-outline btn-sm" type="button" onclick="showView('daftar-program')">Lihat Detail</button>
-            <button class="btn btn-primary btn-sm" type="button" onclick="goToRegisterForm()">Daftar Sekarang</button>
-          </div>
         </div>
         ${p.image ? `<div class="pkg-mockup-wrap${isKambing ? " pkg-mockup-gold" : ""}"><img src="${esc(p.image)}" alt="${esc(p.alt || p.name)}" class="pkg-mockup-img" loading="lazy" onerror="this.closest('.pkg-mockup-wrap').style.display='none'" /></div>` : ""}
       </div>
