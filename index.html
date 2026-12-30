@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.56" />
+  <link rel="stylesheet" href="style.css?v=2.8.58" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -265,6 +265,15 @@
           <label for="pdEmail">3. Email</label>
           <input id="pdEmail" type="email" maxlength="120" required placeholder="contoh: nama@email.com" />
         </div>
+        <div class="field hidden" id="pdShohibulSelectWrap">
+          <label for="pdShohibulSelect">Pilih Profil Shohibul (untuk Atas Nama Penyembelihan)</label>
+          <select id="pdShohibulSelect"></select>
+        </div>
+        <div class="field">
+          <label for="pdQurbanName">5. Nama Shohibul Qurban (Atas Nama Penyembelihan)</label>
+          <input id="pdQurbanName" maxlength="150" placeholder="Contoh: Fulan bin Fulan / Fulanah binti Fulan" />
+          <small class="row-sub" style="display:block;margin-top:4px;">Opsional — dapat diperbarui mendekati Idul Adha saat konfirmasi nama penyembelihan.</small>
+        </div>
         <div class="field">
           <label for="pdAddress">4. Alamat Rumah</label>
           <textarea id="pdAddress" rows="3" maxlength="300" required placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota"></textarea>
@@ -327,6 +336,11 @@
         <div class="field">
           <label for="editShbName">Nama Lengkap / Shohibul</label>
           <input id="editShbName" required />
+        </div>
+        <div class="field">
+          <label for="editShbQurbanName">Nama Shohibul Qurban (bin/binti)</label>
+          <input id="editShbQurbanName" maxlength="150" placeholder="Contoh: Fulan bin Fulan / Fulanah binti Fulan" />
+          <small class="row-sub" style="display:block;margin-top:4px;">Atas nama penyembelihan hewan qurban (boleh diisi/ubah mendekati Hari H).</small>
         </div>
         <div class="field">
           <label for="editShbPhone">Nomor WhatsApp</label>
@@ -414,6 +428,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.56"></script>
+  <script src="app.js?v=2.8.58"></script>
 </body>
 </html>

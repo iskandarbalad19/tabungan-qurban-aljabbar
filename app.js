@@ -111,7 +111,12 @@ const DEFAULT_SITE_SETTINGS = {
   header_pattern_enabled: "yes",
   header_pattern_opacity: "0.30",
   header_pattern_size: "140",
-  header_pattern_blend: "multiply"
+  header_pattern_blend: "multiply",
+  msg_lunas: "Alhamdulillah, tabungan qurban Anda telah lunas. Semoga Allah SWT menerima niat baik, melapangkan rezeki, dan memberkahi ibadah qurban Anda.",
+  msg_first_deposit: "Terima kasih atas setoran pertama Anda. Semoga menjadi langkah awal yang berkah menuju Idul Adha yang penuh kebahagiaan.",
+  msg_pending: "Setoran Anda sudah kami terima dan sedang dicek panitia. Mohon ditunggu, ya — insyaAllah segera kami verifikasi.",
+  msg_empty_history: "Belum ada riwayat setoran. Kapan pun sudah siap, Anda bisa mulai menabung dengan tenang melalui tombol di samping.",
+  msg_error_fallback: "Mohon maaf, sedang ada gangguan sementara saat menghubungi server. Silakan coba beberapa saat lagi atau hubungi panitia via WhatsApp."
 };
 
 const FONT_OPTIONS = [
@@ -1903,7 +1908,8 @@ async function renderTabunganAnda() {
               <span class="pkg-badge ${isLunas && isLoaded ? "" : "pkg-badge-gold"}">${isLoaded ? (isLunas ? "Lunas" : "Berjalan") : "Memuat..."}</span>
               <span class="row-sub" style="font-weight:700;">${esc((info && info.shohibul_code) || "-")}${gl ? " · " + esc(gl) : ""}</span>
             </div>
-            <h3 class="card-title" style="margin:0 0 8px;font-size:17px;">${esc((info && info.full_name) || "-")}</h3>
+            <h3 class="card-title" style="margin:0 0 4px;font-size:17px;">${esc((info && info.full_name) || "-")}</h3>
+            ${(info && info.qurban_name) ? `<div class="row-sub" style="margin:0 0 6px;font-weight:600;color:var(--emerald-800);">Atas nama: ${esc(info.qurban_name)}</div>` : ""}
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               ${list.map((p, pi) => {
                 const isK = isKambingPkg(p);
@@ -1982,6 +1988,22 @@ async function renderTabunganAnda() {
     </div>
 
     ${emptySavingsBanner}
+    ${(() => {
+      const cfgMsg = state.siteSettings || DEFAULT_SITE_SETTINGS;
+      const depsArr = Array.isArray(data.deposits) ? data.deposits.filter((d) => !d.deleted_at) : [];
+      const hasPending = depsArr.some((d) => d.status === "pending");
+      const verifiedCount = depsArr.filter((d) => d.status === "verified").length;
+      if (effTarget > 0 && effRemaining === 0 && effVerified > 0) {
+        return `<div class="card" style="background:var(--emerald-50);border:1px solid var(--mint-badge-border);margin-bottom:14px;padding:12px 16px;color:var(--emerald-950);font-size:13.5px;line-height:1.55;">${esc(cfgMsg.msg_lunas)}</div>`;
+      }
+      if (verifiedCount === 1) {
+        return `<div class="card" style="background:var(--sand-soft);border:1px solid var(--sand-border);margin-bottom:14px;padding:12px 16px;color:var(--emerald-950);font-size:13.5px;line-height:1.55;">${esc(cfgMsg.msg_first_deposit)}</div>`;
+      }
+      if (hasPending) {
+        return `<div class="card" style="background:var(--sand-soft);border:1px solid var(--sand-border);margin-bottom:14px;padding:12px 16px;color:var(--emerald-950);font-size:13.5px;line-height:1.55;">${esc(cfgMsg.msg_pending)}</div>`;
+      }
+      return "";
+    })()}
     ${multiRowsHtml ? multiRowsHtml : `
     ${pkgTabsHtml}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:stretch;margin-bottom:16px;">
@@ -2278,7 +2300,7 @@ async function renderPembayaranSetoran() {
             <thead>
               <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th><th>Kwitansi</th></tr>
             </thead>
-            <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">Belum ada riwayat transaksi.</td></tr>'}</tbody>
+            <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).msg_empty_history)}</td></tr>'}</tbody>
           </table>
         </div>
       </div>
@@ -3534,6 +3556,17 @@ async function renderAdmin(forceFresh = false) {
             <div class="field"><label for="set_sapi_desc">Deskripsi Paket Sapi</label><textarea id="set_sapi_desc" rows="2">${esc(cfg.sapi_desc)}</textarea></div>
             <div class="field"><label for="set_kambing_desc">Deskripsi Paket Kambing</label><textarea id="set_kambing_desc" rows="2">${esc(cfg.kambing_desc)}</textarea></div>
           </div>
+          <hr style="border:0;border-top:1px solid var(--slate-200);margin:16px 0;" />
+          <div style="margin-bottom:14px;padding:12px 14px;background:var(--sand-soft);border:1px solid var(--sand-border);border-radius:10px;">
+            <div style="font-weight:700;font-size:13px;color:var(--emerald-950);margin-bottom:10px;">Pesan Hangat &amp; Doa Jamaah</div>
+            <div class="field"><label for="set_msg_lunas">Ucapan Saat Tabungan Lunas (100%)</label><textarea id="set_msg_lunas" rows="2">${esc(cfg.msg_lunas)}</textarea></div>
+            <div class="field"><label for="set_msg_first_deposit">Ucapan Setoran Pertama</label><textarea id="set_msg_first_deposit" rows="2">${esc(cfg.msg_first_deposit)}</textarea></div>
+            <div class="field"><label for="set_msg_pending">Pesan Saat Setoran Menunggu Verifikasi</label><textarea id="set_msg_pending" rows="2">${esc(cfg.msg_pending)}</textarea></div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin:0;"><label for="set_msg_empty_history">Pesan Riwayat Kosong</label><textarea id="set_msg_empty_history" rows="2">${esc(cfg.msg_empty_history)}</textarea></div>
+              <div class="field" style="margin:0;"><label for="set_msg_error_fallback">Pesan Gangguan Koneksi (Ramah)</label><textarea id="set_msg_error_fallback" rows="2">${esc(cfg.msg_error_fallback)}</textarea></div>
+            </div>
+          </div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
             <button class="btn btn-primary" type="submit" id="saveSiteSettingsBtn" style="width:auto;">Simpan Pengaturan</button>
             <button class="btn btn-outline btn-sm" type="button" id="resetSiteSettingsBtn" style="width:auto;">Kembalikan ke Bawaan</button>
@@ -3837,7 +3870,7 @@ async function renderAdmin(forceFresh = false) {
     } catch (err) {
       if (msg) {
         msg.className = "alert alert-err";
-        msg.textContent = err.message || "Gagal mengirim pemberitahuan.";
+        msg.textContent = err.message || (state.siteSettings || DEFAULT_SITE_SETTINGS).msg_error_fallback;
         msg.classList.remove("hidden");
       }
     } finally {
@@ -3884,7 +3917,7 @@ async function renderAdmin(forceFresh = false) {
     } catch (err) {
       if (msg) {
         msg.className = "alert alert-err";
-        msg.textContent = err.message || "Gagal menyimpan pengaturan.";
+        msg.textContent = err.message || (state.siteSettings || DEFAULT_SITE_SETTINGS).msg_error_fallback;
         msg.classList.remove("hidden");
       }
     } finally {
@@ -4256,6 +4289,7 @@ window.openEditShohibul = (shohibulId) => {
   if (!x) return;
   el("editShbId").value = x.shohibul_id;
   el("editShbName").value = x.full_name || "";
+  if (el("editShbQurbanName")) el("editShbQurbanName").value = x.qurban_name || "";
   el("editShbPhone").value = x.phone || "";
   el("editShbGroup").value = x.group_label || "";
   el("editShbTarget").value = Number(x.target_amount) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
@@ -4508,6 +4542,24 @@ function init() {
     el("pdPhone").value = state.user.phone || "";
     el("pdEmail").value = state.user.email || "";
     el("pdAddress").value = state.user.address || "";
+    const mList = Array.isArray(state.user.managed_shohibuls) ? state.user.managed_shohibuls : [];
+    const selWrap = el("pdShohibulSelectWrap");
+    const selEl = el("pdShohibulSelect");
+    if (mList.length >= 2 && selWrap && selEl) {
+      selWrap.classList.remove("hidden");
+      selEl.innerHTML = mList.map((m) => `<option value="${esc(m.shohibul_id)}">${esc(m.full_name)} (${esc(m.shohibul_code)})</option>`).join("");
+      const actId = getActiveShohibulId();
+      if (actId && mList.some((m) => m.shohibul_id === actId)) selEl.value = actId;
+      const syncQn = () => {
+        const picked = mList.find((m) => m.shohibul_id === selEl.value);
+        if (el("pdQurbanName")) el("pdQurbanName").value = (picked && picked.qurban_name) || "";
+      };
+      syncQn();
+      selEl.onchange = syncQn;
+    } else {
+      selWrap?.classList.add("hidden");
+      if (el("pdQurbanName")) el("pdQurbanName").value = state.user.qurban_name || (state.balance && state.balance.qurban_name) || "";
+    }
     const msg = el("profileDataMsg");
     if (msg) msg.classList.add("hidden");
     el("profileDataModal")?.classList.remove("hidden");
@@ -4532,7 +4584,9 @@ function init() {
         full_name: el("pdFullName").value,
         phone: el("pdPhone").value,
         email: el("pdEmail").value,
-        address: el("pdAddress").value
+        address: el("pdAddress").value,
+        qurban_name: el("pdQurbanName")?.value.trim() || "",
+        shohibul_id: (el("pdShohibulSelectWrap") && !el("pdShohibulSelectWrap").classList.contains("hidden")) ? (el("pdShohibulSelect")?.value || "") : (state.user.shohibul_id || "")
       });
       state.user = { ...(state.user || {}), ...(res.user || {}) };
       if (el("profileFullName")) el("profileFullName").textContent = state.user.full_name || "";
@@ -4563,6 +4617,7 @@ function init() {
       await apiPost("admin.update_shohibul", {
         shohibul_id: el("editShbId").value,
         full_name: el("editShbName").value.trim(),
+        qurban_name: el("editShbQurbanName")?.value.trim() || "",
         phone: el("editShbPhone").value.trim(),
         group_label: el("editShbGroup").value.trim(),
         target_amount: Number(el("editShbTarget").value || 0)
