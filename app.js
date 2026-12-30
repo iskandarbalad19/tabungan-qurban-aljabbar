@@ -202,7 +202,9 @@ function applySiteSettings(raw) {
   if (bs) bs.textContent = merged.site_subtitle;
   applyThemePreset(merged.theme_preset);
   applyTypographyAndColors(merged);
+  try { localStorage.setItem("tq_site_settings", JSON.stringify(merged)); } catch (_) {}
 }
+
 
 const state = {
   token: sessionStorage.getItem("tq_token") || "",
@@ -2254,6 +2256,7 @@ async function renderPembayaranSetoran() {
     </div>
   `;
   ensureBanksLoaded();
+  ensurePublicSummary().catch(() => {});
   bindDepositForm();
 }
 
@@ -4268,6 +4271,10 @@ function initHeroAnimalFallback() {
 }
 
 function init() {
+  try {
+    const _savedCfg = JSON.parse(localStorage.getItem("tq_site_settings") || "null");
+    if (_savedCfg && typeof _savedCfg === "object") applySiteSettings(_savedCfg);
+  } catch (_) {}
   initHeroAnimalFallback();
   initNotifBell();
   syncBottomNavRole();

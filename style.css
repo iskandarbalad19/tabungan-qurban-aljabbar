@@ -2929,20 +2929,25 @@ input:focus, select:focus, textarea:focus {
   background: var(--mint-nav);
   border-bottom: 1.5px solid var(--mint-nav-border);
   box-shadow: 0 2px 12px rgba(27, 58, 51, 0.08);
+  isolation: isolate;
 }
 .portal-nav::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/islamic-pattern.png") repeat center / 160px auto;
-  opacity: 0.22;
+  background-image: url("assets/islamic-pattern.png");
+  background-repeat: repeat;
+  background-position: center;
+  background-size: 140px auto;
+  opacity: 0.30;
+  mix-blend-mode: multiply;
   pointer-events: none;
   z-index: 0;
 }
 @media (max-width: 600px) {
   .portal-nav::before {
-    background-size: 120px auto;
-    opacity: 0.26;
+    background-size: 110px auto;
+    opacity: 0.34;
   }
 }
 .portal-nav .nav-inner {
