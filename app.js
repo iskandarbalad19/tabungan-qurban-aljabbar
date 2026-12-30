@@ -460,6 +460,7 @@ function syncNavState() {
     el("navAdminBtn").textContent = panelLabel + " & Verifikasi";
     el("topAdminBtn").classList.toggle("hidden", !isAdmin);
     el("navAdminBtn").classList.toggle("hidden", !isAdmin);
+    el("topPublicDaftarBtn")?.classList.add("hidden");
     el("topProgramDropdown")?.classList.toggle("hidden", isAdmin);
     el("drawerProgramLabel")?.classList.toggle("hidden", isAdmin);
     const showDaftarProgram = !isAdmin && isNewNwShohibul();
@@ -473,13 +474,14 @@ function syncNavState() {
     el("drawerUserRole").textContent = "Belum masuk";
     el("topAdminBtn").classList.add("hidden");
     el("navAdminBtn").classList.add("hidden");
-    el("topProgramDropdown")?.classList.remove("hidden");
+    el("topPublicDaftarBtn")?.classList.remove("hidden");
+    el("topProgramDropdown")?.classList.add("hidden");
     el("drawerProgramLabel")?.classList.remove("hidden");
     el("drawerDaftarBtn")?.classList.remove("hidden");
     el("drawerTabunganBtn")?.classList.remove("hidden");
     el("drawerSetoranBtn")?.classList.remove("hidden");
-    el("topLaporanBtn")?.classList.remove("hidden");
-    el("drawerLaporanBtn")?.classList.remove("hidden");
+    el("topLaporanBtn")?.classList.add("hidden");
+    el("drawerLaporanBtn")?.classList.add("hidden");
   }
 }
 
@@ -843,7 +845,7 @@ function showView(view) {
   });
 
   document.querySelectorAll(".top-link").forEach((b) => {
-    const isProgramSub = view === "daftar-program" || view === "tabungan-anda" || view === "pembayaran-setoran";
+    const isProgramSub = view === "tabungan-anda" || view === "pembayaran-setoran";
     if (b.id === "programDropdownBtn") {
       b.classList.toggle("active", isProgramSub);
     } else {
@@ -951,44 +953,9 @@ function renderHero() {
       .finally(() => { state._reportsFetching = false; });
   }
 
-  let rightPanel = `
-    <div class="hero-panel">
-      <div class="hero-panel-label">Status Program Kolektif</div>
-      <div class="hero-panel-amount">${s ? fmtRp(s.total_verified_savings) : "1448 H / 2027 M"}</div>
-      <div class="hero-panel-grid">
-        <div>
-          <div class="hero-stat-label">Shohibul Terdaftar</div>
-          <div class="hero-stat-val">${heroParticipantCount !== null ? heroParticipantCount + " Peserta" : "—"}</div>
-        </div>
-        <div>
-          <div class="hero-stat-label">Kelompok Sapi</div>
-          <div class="hero-stat-val">${heroGroupCount ? heroGroupCount + " Kelompok" : "Sapi Kolektif"}</div>
-        </div>
-      </div>
-    </div>
-  `;
+  let rightPanel = "";
 
-  if (state.user && isShohibul) {
-    const heroPctPaid = Math.min(100, Math.max(0, Number(bal.progress_pct || 0)));
-    const heroPctRem = Number(bal.target_amount || 0) > 0 ? Math.max(0, 100 - heroPctPaid) : 0;
-    rightPanel = `
-      <div class="hero-panel">
-        <div class="hero-panel-label">Saldo Tervalidasi Anda (${heroPctPaid}%)</div>
-        <div class="hero-panel-amount">${fmtRp(bal.verified_balance)}</div>
-        <div class="progress-track"><div class="progress-fill" style="width:${heroPctPaid}%"></div></div>
-        <div class="hero-panel-grid">
-          <div>
-            <div class="hero-stat-label">Target Tabungan</div>
-            <div class="hero-stat-val">${fmtRp(bal.target_amount)}</div>
-          </div>
-          <div>
-            <div class="hero-stat-label">Kekurangan (${heroPctRem}%)</div>
-            <div class="hero-stat-val">${fmtRp(bal.remaining_amount)}</div>
-          </div>
-        </div>
-      </div>
-    `;
-  } else if (state.user && !isShohibul && s) {
+  if (state.user && !isShohibul && s) {
     rightPanel = `
       <div class="hero-panel">
         <div class="hero-panel-label">Ringkasan Admin</div>
@@ -1038,12 +1005,12 @@ function renderHero() {
     <div class="hero-left-col">
       <p class="hero-greeting">${state.user ? `Assalamu'alaikum, ${esc(state.user.full_name)}, Ahlan wa Sahlan di layanan` : "Assalamu'alaikum, Ahlan wa Sahlan di layanan"}</p>
       <h1 class="hero-title">Program Tabungan Qurban 1448 H/2027 M</h1>
-      <div class="hero-saldo-slot">${rightPanel}</div>
-      ${state.user ? "" : `
-      <div class="hero-cta-row">
-        <button class="hero-cta-white" type="button" onclick="openAuthModal('register')">Daftar Sekarang</button>
-        <button class="hero-cta-ghost" type="button" onclick="openAuthModal('shohibul')">Masuk Akun</button>
-      </div>`}
+      <div class="hero-intro-text" style="max-width:600px;margin:10px 0 14px;font-size:13.5px;line-height:1.65;color:var(--emerald-950,#123c31);">
+        <p style="margin:0 0 8px;">Bapak/Ibu Shohibul Qurban yang dirahmati Allah, ibadah qurban adalah wujud ketakwaan, keikhlasan, dan kepedulian kita terhadap sesama. Melalui <strong>Program Tabungan Qurban Majelis Ta’lim dan Dzikir Al Jabbar</strong>, kami mengajak Bapak/Ibu untuk mempersiapkan ibadah qurban dengan lebih mudah, ringan, dan terencana melalui setoran tabungan secara bertahap.</p>
+        <p style="margin:0;">Tidak perlu menunggu hingga mendekati Hari Raya Idul Adha. Mari mulai menyisihkan sebagian rezeki sejak sekarang. Kami berkomitmen membantu pengelolaan program secara tertib dan transparan, mulai dari pendataan Shohibul Qurban, pencatatan setoran, persiapan hewan, hingga pelaksanaan dan pendistribusian daging qurban.</p>
+      </div>
+      ${rightPanel ? `<div class="hero-saldo-slot">${rightPanel}</div>` : ""}
+
     </div>
     <div class="hero-right-col">
       ${heroCountdownHtml}
@@ -1241,13 +1208,6 @@ async function renderBeranda() {
   }).join("");
 
   el("viewBeranda").innerHTML = `
-    <div class="card beranda-intro-card" style="margin-bottom:22px;">
-      <span class="pkg-badge" style="margin-bottom:10px;">Program Tabungan Qurban</span>
-      <h2 class="card-title" style="font-size:22px;margin-bottom:10px;">Mari Persiapkan Qurban dengan Hati yang Ikhlas</h2>
-      <p class="beranda-prose"><strong>Assalamu’alaikum warahmatullahi wabarakatuh.</strong><br>Bapak/Ibu Shohibul Qurban yang dirahmati Allah, ibadah qurban adalah wujud ketakwaan, keikhlasan, dan kepedulian kita terhadap sesama. Melalui <strong>Program Tabungan Qurban Majelis Ta’lim dan Dzikir Al Jabbar</strong>, kami mengajak Bapak/Ibu untuk mempersiapkan ibadah qurban dengan lebih mudah, ringan, dan terencana melalui setoran tabungan secara bertahap.</p>
-      <p class="beranda-prose" style="margin-bottom:0;">Tidak perlu menunggu hingga mendekati Hari Raya Idul Adha. Mari mulai menyisihkan sebagian rezeki sejak sekarang. Kami berkomitmen membantu pengelolaan program secara tertib dan transparan, mulai dari pendataan Shohibul Qurban, pencatatan setoran, persiapan hewan, hingga pelaksanaan dan pendistribusian daging qurban.</p>
-    </div>
-
     <div class="card" style="margin-bottom:26px;">
       <h3 class="card-title">Apa Saja yang Termasuk dalam Harga Paket Qurban?</h3>
       <p class="card-desc">Harga paket qurban yang ditetapkan sudah mencakup kebutuhan penyelenggaraan qurban secara menyeluruh:</p>
@@ -1282,20 +1242,6 @@ async function renderBeranda() {
       </div>
     </div>
     <div class="grid-2" style="margin-bottom:26px;">${pkgCards}</div>
-
-    <div class="section-head">
-      <div>
-        <h2 class="section-title">Transparansi Dana</h2>
-        <p class="section-sub">${s ? "Ringkasan terbaru langsung dari buku kas terverifikasi." : "Masuk ke akun Anda untuk melihat rincian laporan peserta dan realisasi dana."}</p>
-      </div>
-      <button class="btn btn-primary btn-sm" type="button" onclick="showView('laporan')">Buka Laporan Lengkap</button>
-    </div>
-    <div class="grid-4">
-      <div class="kpi-box"><div class="kpi-label">Dana Tabungan Terkumpul</div><div class="kpi-val">${s ? fmtRp(s.total_verified_savings) : "—"}</div></div>
-      <div class="kpi-box"><div class="kpi-label">Shohibul Terdaftar</div><div class="kpi-val">${s ? s.participant_count + " Orang" : "—"}</div></div>
-      <div class="kpi-box kpi-gold"><div class="kpi-label">Realisasi Pengadaan Sapi</div><div class="kpi-val">${s ? fmtRp(s.total_realized_cattle) : "—"}</div></div>
-      <div class="kpi-box kpi-gold"><div class="kpi-label">Saldo Operasional</div><div class="kpi-val">${s ? fmtRp(s.operational_balance) : "—"}</div></div>
-    </div>
 
     <div class="card beranda-closing-card" style="margin-top:26px;">
       <h3 class="card-title" style="margin-bottom:8px;">Mari Menabung, Mari Berqurban</h3>
@@ -1403,20 +1349,54 @@ async function renderDaftarProgram() {
         <div class="field">
           <label for="inRegMonths">Rencana Lama Menabung (Bulan)</label>
           <select id="inRegMonths">
-            <option value="1">1 Bulan</option>
-            <option value="2">2 Bulan</option>
-            <option value="3">3 Bulan</option>
-            <option value="4">4 Bulan</option>
-            <option value="5">5 Bulan</option>
-            <option value="6" selected>6 Bulan</option>
-            <option value="7">7 Bulan</option>
-            <option value="8">8 Bulan</option>
-            <option value="9">9 Bulan</option>
-            <option value="10">10 Bulan</option>
-            <option value="11">11 Bulan</option>
-            <option value="12">12 Bulan</option>
+            ${(() => {
+              const cdNow = computeIdulAdhaCountdown();
+              const maxM = cdNow.done ? 1 : Math.max(1, Math.min(12, Math.floor(cdNow.days / 30)));
+              return Array.from({ length: 12 }, (_, idx) => {
+                const m = idx + 1;
+                const locked = m > maxM;
+                const sel = m === maxM ? " selected" : "";
+                return `<option value="${m}"${locked ? " disabled" : ""}${sel}>${m} Bulan${locked ? " (terkunci — melewati Hari H)" : ""}</option>`;
+              }).join("");
+            })()}
           </select>
+          <div class="row-sub" style="margin-top:4px;font-size:12px;">
+            ${(() => {
+              const cdNow = computeIdulAdhaCountdown();
+              if (cdNow.done) return "Hari Raya Idul Adha 1448 H telah tiba.";
+              const maxM = Math.max(1, Math.min(12, Math.floor(cdNow.days / 30)));
+              return `Sisa waktu menuju Idul Adha 1448 H: <strong>${cdNow.days} hari</strong> (maksimal <strong>${maxM} bulan</strong>).`;
+            })()}
+          </div>
         </div>
+
+        ${!state.user ? `
+        <div class="grid-2" style="margin-top:4px;">
+          <div class="field">
+            <label for="inRegFullName">Nama Lengkap</label>
+            <input id="inRegFullName" required minlength="3" placeholder="contoh: H. Ahmad Fauzi" />
+          </div>
+          <div class="field">
+            <label for="inRegPhone">No. WhatsApp</label>
+            <input id="inRegPhone" type="tel" required placeholder="contoh: 081234567890" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="inRegAddress">Alamat Lengkap</label>
+          <input id="inRegAddress" required placeholder="contoh: RT 05 RW 07 Pondok Kacang Timur, Pondok Aren" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="inRegEmail">Email (untuk verifikasi akun)</label>
+            <input id="inRegEmail" type="email" required placeholder="contoh: nama@email.com" />
+          </div>
+          <div class="field">
+            <label for="inRegPassword">Password Akun (min. 6 karakter)</label>
+            <input id="inRegPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Buat password login Anda" />
+          </div>
+        </div>
+        <input id="inRegWebsite" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true" />
+        ` : ""}
 
         <div class="calc-box">
           <div class="calc-title">Kalkulator Setoran Tabungan Qurban</div>
@@ -1472,7 +1452,9 @@ async function renderDaftarProgram() {
   const updateCalc = () => {
     const pkg = el("inRegPackage")?.value || "sapi";
     const qty = Math.max(1, Number(el("inRegQty")?.value || 1));
-    const months = Math.max(1, Number(el("inRegMonths")?.value || 6));
+    const cdNow = computeIdulAdhaCountdown();
+    const maxM = cdNow.done ? 1 : Math.max(1, Math.min(12, Math.floor(cdNow.days / 30)));
+    const months = Math.min(maxM, Math.max(1, Number(el("inRegMonths")?.value || maxM)));
     const total = qty * UNIT_PRICE;
     const monthly = Math.ceil(total / months);
     const weekly = Math.ceil(total / (months * 4));
@@ -1523,7 +1505,27 @@ async function renderDaftarProgram() {
         setTimeout(() => showView("tabungan-anda"), 700);
         return;
       }
-      openAuthModal("register");
+      const subBtn = el("inlineRegisterForm")?.querySelector('button[type="submit"]');
+      if (subBtn) { subBtn.disabled = true; subBtn.textContent = "Mendaftarkan akun..."; }
+      try {
+        const regRes = await apiPost("auth.register", {
+          full_name: el("inRegFullName").value.trim(),
+          phone: el("inRegPhone").value.trim(),
+          address: el("inRegAddress").value.trim(),
+          email: el("inRegEmail").value.trim(),
+          password: el("inRegPassword").value,
+          website: el("inRegWebsite")?.value || "",
+          program_id: pkg === "kambing" ? "PRG-KAMBING-2027" : "PRG-LIMOSIN-2027",
+          target_amount: targetAmount
+        });
+        box.className = "alert alert-info";
+        box.innerHTML = `${esc(regRes.message)}<br /><strong>Kode Shohibul:</strong> ${esc(regRes.shohibul_code || "-")} · <strong>Username:</strong> <code>${esc(regRes.username || "-")}</code> (gunakan password yang baru Anda buat setelah Admin menyetujui akun).`;
+        box.classList.remove("hidden");
+        e.target.reset();
+        updateCalc();
+      } finally {
+        if (subBtn) { subBtn.disabled = false; subBtn.textContent = "Kirim Pendaftaran Shohibul"; }
+      }
     } catch (err) {
       box.className = "alert alert-err";
       box.textContent = err.message;
@@ -1587,29 +1589,7 @@ async function renderTabunganAnda() {
   const pctRem = Math.max(Math.round((100 - pctPaid) * 10) / 10, 0);
   const isShohibul = state.user.role === "shohibul";
 
-  const seqMap = computeDepositSeqMap(data.deposits);
-  const historyRows = data.deposits.map((d) => {
-    const badgeClass = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
-    const canDeletePending = isShohibul && ["pending", "menunggu_pembayaran"].includes(d.status);
-    const seqNum = seqMap.get(d.deposit_id) || 1;
-    const btn = d.status === "verified"
-      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openReceipt('${esc(d.deposit_id)}', ${seqNum})">Unduh Kwitansi</button>`
-      : canDeletePending
-        ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteMyPending('${esc(d.deposit_id)}')">Hapus</button>`
-        : "—";
-    const methodLabel = d.payment_method === "unknown_legacy"
-      ? "Pencatatan Awal"
-      : `${d.payment_method || "-"}${d.destination_bank ? " " + d.destination_bank : ""}`;
-    return `
-      <tr class="history-card-row">
-        <td data-label="ID / Tanggal" class="cell-head"><strong>${esc(d.deposit_id)}</strong><div class="row-sub">Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>${d.verified_at ? `<div class="row-sub">Disahkan: ${esc(formatWibTimestamp(d.verified_at, d.tx_date))}</div>` : ""}</td>
-        <td data-label="Metode">${esc(methodLabel)}</td>
-        <td data-label="Status"><span class="badge ${badgeClass}">${esc(formatStatusLabel(d.status))}</span>${d.rejection_reason ? `<div class="row-sub" style="color:#b91c1c;">${esc(d.rejection_reason)}</div>` : ""}</td>
-        <td data-label="Nominal" class="num">${fmtRp(d.amount)}</td>
-        <td data-label="Kwitansi / Aksi" class="cell-action">${btn}</td>
-      </tr>
-    `;
-  }).join("");
+
 
   const hasActivePkg = String(state.user.package_validated || "").toLowerCase() === "yes" || Number(bal.verified_balance || 0) > 0 || (Array.isArray(data.deposits) && data.deposits.length > 0);
   const isNewShohibul = isNewNwShohibul(state.user, data.deposits);
@@ -1627,11 +1607,27 @@ async function renderTabunganAnda() {
     <div class="section-head">
       <div>
         <h2 class="section-title">Tabungan Qurban Anda</h2>
-        <p class="section-sub">Rekap dana tersetor, kekurangan setoran, riwayat penyetoran, dan bukti kwitansi resmi.</p>
+        <p class="section-sub">Ringkasan saldo tervalidasi, kekurangan dana, dan progres tabungan qurban Anda.</p>
       </div>
     </div>
 
     ${emptySavingsBanner}
+
+    <div class="hero-panel" style="margin-bottom:16px;max-width:520px;">
+      <div class="hero-panel-label">Saldo Tervalidasi Anda (${pctPaid}%)</div>
+      <div class="hero-panel-amount">${fmtRp(bal.verified_balance)}</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctPaid}%"></div></div>
+      <div class="hero-panel-grid">
+        <div>
+          <div class="hero-stat-label">Target Tabungan</div>
+          <div class="hero-stat-val">${fmtRp(effTarget)}</div>
+        </div>
+        <div>
+          <div class="hero-stat-label">Kekurangan (${pctRem}%)</div>
+          <div class="hero-stat-val">${fmtRp(effRemaining)}</div>
+        </div>
+      </div>
+    </div>
 
     <div class="grid-3" style="margin-bottom:16px;">
       <div class="kpi-box"><div class="kpi-label">Dana Tersetor (Terverifikasi)</div><div class="kpi-val">${fmtRp(bal.verified_balance)}</div></div>
@@ -1651,21 +1647,12 @@ async function renderTabunganAnda() {
       </div>
     </div>
 
-    <div id="receiptArea" class="hidden"></div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-        <h3 class="card-title" style="margin:0;">Riwayat Penyetoran</h3>
-        ${isShohibul ? `<button class="btn btn-primary btn-sm" type="button" style="width:auto;" onclick="showView('pembayaran-setoran')">+ Bayar / Ajukan Setoran</button>` : ""}
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div>
+        <h3 class="card-title" style="margin:0 0 4px;">Setoran, Riwayat &amp; Kwitansi</h3>
+        <p class="card-desc" style="margin:0;">Ajukan pembayaran baru (Transfer Bank, QRIS, Tunai), cek riwayat setoran, dan unduh kwitansi resmi di menu Pembayaran Setoran.</p>
       </div>
-      <div class="table-wrap">
-        <table class="data-table mobile-stack-table">
-          <thead>
-            <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th><th>Kwitansi</th></tr>
-          </thead>
-          <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">Belum ada riwayat transaksi.</td></tr>'}</tbody>
-        </table>
-      </div>
+      ${isShohibul ? `<button class="btn btn-primary btn-sm" type="button" style="width:auto;" onclick="showView('pembayaran-setoran')">Buka Pembayaran Setoran →</button>` : ""}
     </div>
 
   `;
@@ -1760,6 +1747,32 @@ function bindDepositForm() {
   formEl.addEventListener("submit", submitDepositHandler);
 }
 
+function buildDepositHistoryRowsHtml(deposits, isShohibul) {
+  const seqMap = computeDepositSeqMap(deposits);
+  return deposits.map((d) => {
+    const badgeClass = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
+    const canDeletePending = isShohibul && ["pending", "menunggu_pembayaran"].includes(d.status);
+    const seqNum = seqMap.get(d.deposit_id) || 1;
+    const btn = d.status === "verified"
+      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openReceipt('${esc(d.deposit_id)}', ${seqNum})">Unduh Kwitansi</button>`
+      : canDeletePending
+        ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteMyPending('${esc(d.deposit_id)}')">Hapus</button>`
+        : "—";
+    const methodLabel = d.payment_method === "unknown_legacy"
+      ? "Pencatatan Awal"
+      : `${d.payment_method || "-"}${d.destination_bank ? " " + d.destination_bank : ""}`;
+    return `
+      <tr class="history-card-row">
+        <td data-label="ID / Tanggal" class="cell-head"><strong>${esc(d.deposit_id)}</strong><div class="row-sub">Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>${d.verified_at ? `<div class="row-sub">Disahkan: ${esc(formatWibTimestamp(d.verified_at, d.tx_date))}</div>` : ""}</td>
+        <td data-label="Metode">${esc(methodLabel)}</td>
+        <td data-label="Status"><span class="badge ${badgeClass}">${esc(formatStatusLabel(d.status))}</span>${d.rejection_reason ? `<div class="row-sub" style="color:#b91c1c;">${esc(d.rejection_reason)}</div>` : ""}</td>
+        <td data-label="Nominal" class="num">${fmtRp(d.amount)}</td>
+        <td data-label="Kwitansi / Aksi" class="cell-action">${btn}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
 async function renderPembayaranSetoran() {
   const container = el("viewPembayaranSetoran");
   if (!container) return;
@@ -1797,43 +1810,33 @@ async function renderPembayaranSetoran() {
     }
   }
   state.balance = data.balance;
-  const bal = data.balance;
-  const effTarget = Number(bal.target_amount || 0) > 0 ? Number(bal.target_amount) : CONFIG.DEFAULT_TARGET_PER_SHOHIBUL;
-  const effRemaining = Math.max(effTarget - Number(bal.verified_balance || 0), 0);
-  const recentRows = (data.deposits || []).slice(0, 5).map((d) => {
-    const bc = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
-    return `
-    <tr>
-      <td><strong>${esc(d.deposit_id)}</strong><div class="row-sub">${esc(String(d.tx_date || "").slice(0, 10))}</div></td>
-      <td>${esc(String(d.payment_method || "-").toUpperCase())}${d.destination_bank ? `<div class="row-sub">${esc(d.destination_bank)}</div>` : ""}</td>
-      <td><span class="badge ${bc}">${esc(formatStatusLabel(d.status))}</span></td>
-      <td style="text-align:right;"><strong>${fmtRp(d.amount)}</strong></td>
-    </tr>`;
-  }).join("");
+  const historyRows = buildDepositHistoryRowsHtml(data.deposits || [], true);
 
   container.innerHTML = `
-    <div class="grid-3" style="margin-bottom:16px;">
-      <div class="card"><div class="row-sub">Total Terkumpul</div><div class="stat-val" style="color:var(--emerald-900);">${fmtRp(bal.verified_balance)}</div></div>
-      <div class="card"><div class="row-sub">Sisa Kekurangan</div><div class="stat-val">${fmtRp(effRemaining)}</div></div>
-      <div class="card"><div class="row-sub">Target Qurban</div><div class="stat-val">${fmtRp(effTarget)}</div></div>
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Pembayaran Setoran</h2>
+        <p class="section-sub">Kirim setoran baru (Transfer Bank, QRIS, Tunai), pantau riwayat transaksi, dan unduh kwitansi resmi.</p>
+      </div>
+      <button class="btn btn-outline btn-sm" type="button" style="width:auto;" onclick="showView('tabungan-anda')">← Lihat Saldo Tervalidasi</button>
     </div>
+
+    <div id="receiptArea" class="hidden"></div>
+
     <div class="grid-2">
       <div class="card">
-        <h2 class="card-title">Pembayaran Setoran</h2>
-        <p class="card-desc" style="margin-top:-4px;">Pilih metode pembayaran di bawah. Setiap pengajuan langsung terekap di database panitia untuk diverifikasi.</p>
+        <h3 class="card-title">Ajukan Setoran Baru</h3>
+        <p class="card-desc" style="margin-top:-4px;">Setiap pengajuan langsung terekap di database panitia untuk diverifikasi.</p>
         ${buildDepositFormHtml()}
       </div>
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <h3 class="card-title" style="margin:0;">5 Setoran Terakhir di Database</h3>
-          <button class="btn btn-outline btn-sm" type="button" style="width:auto;" onclick="showView('tabungan-anda')">Lihat Semua &amp; Kwitansi</button>
-        </div>
+        <h3 class="card-title">Riwayat Penyetoran &amp; Kwitansi</h3>
         <div class="table-wrap">
           <table class="data-table mobile-stack-table">
             <thead>
-              <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th></tr>
+              <tr><th>ID / Tanggal</th><th>Metode</th><th>Status</th><th style="text-align:right;">Nominal</th><th>Kwitansi</th></tr>
             </thead>
-            <tbody>${recentRows || '<tr><td colspan="4" class="row-sub">Belum ada setoran tercatat.</td></tr>'}</tbody>
+            <tbody>${historyRows || '<tr><td colspan="5" class="row-sub">Belum ada riwayat transaksi.</td></tr>'}</tbody>
           </table>
         </div>
       </div>
@@ -3513,7 +3516,7 @@ async function handleLogout() {
   syncNavState();
   toggleDrawer(false);
   showView("beranda");
-  openLoginGate();
+  syncBottomNavRole();
 }
 
 function openLoginGate() {
@@ -3538,8 +3541,12 @@ function init() {
   syncBottomNavRole();
   ensureBanksLoaded();
   el("navLoginBtn").addEventListener("click", () => openAuthModal("shohibul"));
+  el("backToBerandaBtn")?.addEventListener("click", () => { closeAuthModal(); showView("beranda"); });
   el("drawerLoginBtn").addEventListener("click", () => { toggleDrawer(false); openAuthModal("shohibul"); });
   el("authModal").addEventListener("click", (e) => { if (e.target === el("authModal") && !el("authModal").classList.contains("auth-gate-mode")) closeAuthModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !el("authModal").classList.contains("hidden") && !el("authModal").classList.contains("auth-gate-mode")) closeAuthModal();
+  });
 
   el("programDropdownBtn")?.addEventListener("click", () => {
     document.querySelector(".nav-dropdown").classList.toggle("open");
@@ -3824,11 +3831,11 @@ function init() {
         state.token = "";
         syncNavState();
         showView("beranda");
-        openLoginGate();
+        syncBottomNavRole();
       });
   } else {
     showView("beranda");
-    openLoginGate();
+    syncBottomNavRole();
   }
 }
 

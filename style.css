@@ -2919,11 +2919,24 @@ input:focus, select:focus, textarea:focus {
   z-index: 1;
 }
 
-/* Navbar Mint Pastel */
+/* Navbar Mint Pastel + Ornamen Islamic Pattern */
 .portal-nav {
   background: var(--mint-nav);
   border-bottom: 1.5px solid var(--mint-nav-border);
   box-shadow: 0 2px 12px rgba(27, 58, 51, 0.08);
+}
+.portal-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("assets/islamic-pattern.png") repeat center / 180px auto;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 0;
+}
+.portal-nav .nav-inner {
+  position: relative;
+  z-index: 1;
 }
 
 .brand,

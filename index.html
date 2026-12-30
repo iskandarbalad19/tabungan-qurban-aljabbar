@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Tabungan Qurban — Majelis Ta'lim dan Dzikir Al Jabbar</title>
-  <link rel="stylesheet" href="style.css?v=2.8.20" />
+  <link rel="stylesheet" href="style.css?v=2.8.33" />
 </head>
 <body>
   <div class="canvas-mandalas" aria-hidden="true">
@@ -32,21 +32,22 @@
       <nav class="desktop-menu" aria-label="Menu utama">
         <button class="top-link active" data-view="beranda" type="button">Beranda</button>
 
-        <div id="topProgramDropdown" class="nav-dropdown">
+        <button id="topPublicDaftarBtn" class="top-link" data-view="daftar-program" type="button">Daftar Tabungan Qurban</button>
+        <div id="topProgramDropdown" class="nav-dropdown hidden">
           <button id="programDropdownBtn" class="top-link" type="button" aria-haspopup="true">Program Tabungan Qurban ▾</button>
           <div class="dropdown-panel" role="menu">
             <button class="drop-item" data-view="tabungan-anda" type="button" role="menuitem">
               <strong>Tabungan Qurban Anda</strong>
-              <span>Rekap setoran, kekurangan, riwayat &amp; kwitansi</span>
+              <span>Saldo tervalidasi, kekurangan &amp; grafik tabungan</span>
             </button>
             <button id="topSetoranBtn" class="drop-item" data-view="pembayaran-setoran" type="button" role="menuitem">
               <strong>Pembayaran Setoran</strong>
-              <span>Transfer Bank, QRIS Statis &amp; Tunai — langsung terekap di database</span>
+              <span>Transfer Bank, QRIS, Tunai, riwayat &amp; kwitansi</span>
             </button>
           </div>
         </div>
 
-        <button id="topLaporanBtn" class="top-link" data-view="laporan" type="button">Laporan</button>
+        <button id="topLaporanBtn" class="top-link hidden" data-view="laporan" type="button">Laporan</button>
         <button id="topAdminBtn" class="top-link hidden" data-view="admin" type="button">Panel Admin</button>
       </nav>
 
@@ -81,7 +82,7 @@
             <div id="notifList" class="notif-list"></div>
           </div>
         </div>
-        <button id="navLoginBtn" class="btn btn-gold-solid btn-nav" type="button">Masuk</button>
+        <button id="navLoginBtn" class="btn btn-gold-solid btn-nav" type="button">Login</button>
         <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="Buka menu">☰</button>
       </div>
     </div>
@@ -102,7 +103,7 @@
       <button id="drawerDaftarBtn" class="nav-item nav-sub" data-view="daftar-program" type="button">Daftar Tabungan Qurban</button>
       <button id="drawerTabunganBtn" class="nav-item nav-sub" data-view="tabungan-anda" type="button">Tabungan Qurban Anda</button>
       <button id="drawerSetoranBtn" class="nav-item nav-sub" data-view="pembayaran-setoran" type="button">Pembayaran Setoran</button>
-      <button id="drawerLaporanBtn" class="nav-item" data-view="laporan" type="button">Laporan</button>
+      <button id="drawerLaporanBtn" class="nav-item hidden" data-view="laporan" type="button">Laporan</button>
       <button id="navAdminBtn" class="nav-item hidden" data-view="admin" type="button">Panel Admin & Verifikasi</button>
     </nav>
     <button id="drawerLoginBtn" class="btn btn-primary" type="button">Masuk / Daftar</button>
@@ -159,6 +160,7 @@
       </div>
 
       <div class="auth-split-right">
+        <button id="backToBerandaBtn" class="auth-back-login-btn" type="button">← Kembali ke Beranda</button>
 
         <div class="auth-brand">
           <img src="assets/logo-aljabbar.png" alt="Logo Majelis Ta'lim Al Jabbar" class="auth-logo" />
@@ -184,7 +186,6 @@
             <button id="forgotPwBtn" class="auth-link-btn" type="button">Lupa Password?</button>
           </div>
           <button class="btn btn-primary" style="width:100%;" type="submit">Masuk</button>
-          <p class="auth-switch-text">Belum punya akun? <button id="gotoRegisterLink" class="auth-link-btn" type="button">Daftar di Sini</button></p>
           <a href="https://wa.me/6281318531247?text=Assalamu'alaikum%20Admin%2C%20saya%20butuh%20bantuan%20login%20Tabungan%20Qurban%20Al%20Jabbar." target="_blank" rel="noopener noreferrer" class="auth-warm-wa">Hubungi Admin WA</a>
         </form>
 
@@ -408,6 +409,6 @@
     </button>
   </nav>
 
-  <script src="app.js?v=2.8.20"></script>
+  <script src="app.js?v=2.8.33"></script>
 </body>
 </html>
