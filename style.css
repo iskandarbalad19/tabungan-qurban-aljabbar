@@ -2938,9 +2938,10 @@ input:focus, select:focus, textarea:focus {
   background-image: url("assets/islamic-pattern.png");
   background-repeat: repeat;
   background-position: center;
-  background-size: 140px auto;
-  opacity: 0.30;
-  mix-blend-mode: multiply;
+  background-size: var(--nav-pattern-size, 140px) auto;
+  opacity: var(--nav-pattern-opacity, 0.30);
+  mix-blend-mode: var(--nav-pattern-blend, multiply);
+  display: var(--nav-pattern-display, block);
   pointer-events: none;
   z-index: 0;
 }

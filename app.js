@@ -107,7 +107,11 @@ const DEFAULT_SITE_SETTINGS = {
   font_family: "system",
   font_color: "",
   font_style: "normal",
-  font_weight: "400"
+  font_weight: "400",
+  header_pattern_enabled: "yes",
+  header_pattern_opacity: "0.30",
+  header_pattern_size: "140",
+  header_pattern_blend: "multiply"
 };
 
 const FONT_OPTIONS = [
@@ -164,6 +168,14 @@ function applyTypographyAndColors(cfg) {
   const fw = ["400", "500", "600", "700"].includes(String(cfg.font_weight)) ? String(cfg.font_weight) : "400";
   document.body.style.fontStyle = fs;
   document.body.style.fontWeight = fw;
+  const patOn = String(cfg.header_pattern_enabled || "yes") !== "no";
+  const patOp = isFinite(Number(cfg.header_pattern_opacity)) ? Math.min(1, Math.max(0, Number(cfg.header_pattern_opacity))) : 0.3;
+  const patSz = isFinite(Number(cfg.header_pattern_size)) ? Math.min(320, Math.max(60, Math.round(Number(cfg.header_pattern_size)))) : 140;
+  const patBl = ["multiply", "normal", "soft-light", "overlay"].includes(cfg.header_pattern_blend) ? cfg.header_pattern_blend : "multiply";
+  root.style.setProperty("--nav-pattern-display", patOn ? "block" : "none");
+  root.style.setProperty("--nav-pattern-opacity", String(patOp));
+  root.style.setProperty("--nav-pattern-size", patSz + "px");
+  root.style.setProperty("--nav-pattern-blend", patBl);
 }
 
 function applyThemePreset(presetKey) {
@@ -3439,6 +3451,35 @@ async function renderAdmin(forceFresh = false) {
               </div>
             </div>
           </div>
+          <div style="margin-bottom:16px;padding:12px 14px;background:var(--emerald-50);border:1px solid var(--slate-200);border-radius:10px;">
+            <div style="font-weight:700;font-size:13px;color:var(--emerald-950);margin-bottom:10px;">Ornamen Header (islamic-pattern.png)</div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin:0;">
+                <label for="set_header_pattern_enabled">Tampilkan Ornamen Header</label>
+                <select id="set_header_pattern_enabled">
+                  <option value="yes" ${cfg.header_pattern_enabled !== "no" ? "selected" : ""}>Aktif (Tampilkan)</option>
+                  <option value="no" ${cfg.header_pattern_enabled === "no" ? "selected" : ""}>Nonaktif (Sembunyikan)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_header_pattern_blend">Mode Paduan Warna</label>
+                <select id="set_header_pattern_blend">
+                  <option value="multiply" ${cfg.header_pattern_blend === "multiply" ? "selected" : ""}>Multiply (Tegas di Latar Terang)</option>
+                  <option value="normal" ${cfg.header_pattern_blend === "normal" ? "selected" : ""}>Normal (Asli)</option>
+                  <option value="soft-light" ${cfg.header_pattern_blend === "soft-light" ? "selected" : ""}>Soft Light (Halus)</option>
+                  <option value="overlay" ${cfg.header_pattern_blend === "overlay" ? "selected" : ""}>Overlay (Kontras)</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_header_pattern_opacity">Transparansi: <span id="lblPatOp">${esc(cfg.header_pattern_opacity)}</span></label>
+                <input id="set_header_pattern_opacity" type="range" min="0" max="1" step="0.02" value="${esc(cfg.header_pattern_opacity)}" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="set_header_pattern_size">Ukuran Motif: <span id="lblPatSz">${esc(cfg.header_pattern_size)}px</span></label>
+                <input id="set_header_pattern_size" type="range" min="60" max="320" step="5" value="${esc(cfg.header_pattern_size)}" />
+              </div>
+            </div>
+          </div>
           <div class="grid-2" style="gap:12px;">
             <div class="field"><label for="set_site_name">Nama Majelis / Lembaga</label><input id="set_site_name" type="text" value="${esc(cfg.site_name)}" required /></div>
             <div class="field"><label for="set_site_subtitle">Subjudul Header</label><input id="set_site_subtitle" type="text" value="${esc(cfg.site_subtitle)}" required /></div>
@@ -3687,8 +3728,14 @@ async function renderAdmin(forceFresh = false) {
       font_family: el("set_font_family")?.value || "system",
       font_color: el("set_font_color")?.value.trim() || "",
       font_style: el("set_font_style")?.value || "normal",
-      font_weight: el("set_font_weight")?.value || "400"
+      font_weight: el("set_font_weight")?.value || "400",
+      header_pattern_enabled: el("set_header_pattern_enabled")?.value || "yes",
+      header_pattern_opacity: el("set_header_pattern_opacity")?.value || "0.30",
+      header_pattern_size: el("set_header_pattern_size")?.value || "140",
+      header_pattern_blend: el("set_header_pattern_blend")?.value || "multiply"
     });
+    if (el("lblPatOp")) el("lblPatOp").textContent = el("set_header_pattern_opacity")?.value || "0.30";
+    if (el("lblPatSz")) el("lblPatSz").textContent = (el("set_header_pattern_size")?.value || "140") + "px";
   };
   ["color_primary", "color_secondary", "color_bg", "font_color"].forEach((ck) => {
     const picker = el("pick_" + ck);
@@ -3703,7 +3750,8 @@ async function renderAdmin(forceFresh = false) {
       livePreviewStyle();
     });
   });
-  ["set_font_family", "set_font_style", "set_font_weight"].forEach((id) => {
+  ["set_font_family", "set_font_style", "set_font_weight", "set_header_pattern_enabled", "set_header_pattern_blend", "set_header_pattern_opacity", "set_header_pattern_size"].forEach((id) => {
+    el(id)?.addEventListener("input", livePreviewStyle);
     el(id)?.addEventListener("change", livePreviewStyle);
   });
   el("resetSiteSettingsBtn")?.addEventListener("click", () => {
