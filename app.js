@@ -156,7 +156,6 @@ window.goToRegisterForm = function () {
   }
 };
 
-
 function togglePw(inputId, btnId) {
   const inp = el(inputId);
   const btn = el(btnId);
@@ -274,7 +273,6 @@ function refreshBankUI() {
     sel.innerHTML = renderBankOptionsHtml(cur);
   }
 }
-
 
 const _proofCache = new Map();
 
@@ -493,7 +491,6 @@ function scrollToHeaderTop() {
   document.body.scrollTop = 0;
 }
 
-
 let _prefetchTimer = null;
 function scheduleBackgroundPrefetch() {
   if (!state.token || !state.user) return;
@@ -540,7 +537,6 @@ function scheduleBackgroundPrefetch() {
     }
   }, 350);
 }
-
 
 // --- Notifikasi Lonceng (Realisasi · Setoran Tervalidasi · Kwitansi Terbit) ---
 const NOTIF_SEEN_KEY = "tq_notif_seen_v1";
@@ -769,7 +765,6 @@ function initNotifBell() {
       .catch(() => {})
       .finally(() => { state._admQueueFetching = false; });
   }, 60000);
-
 
   bell.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1020,7 +1015,6 @@ function renderHero() {
   `;
   if (typeof startIdulAdhaCountdown === "function") startIdulAdhaCountdown();
 }
-
 
 async function ensurePublicSummary() {
   if (state.reportCache) {
@@ -1603,32 +1597,6 @@ function getActiveShohibulId() {
   return state.activeShohibulId || state.user.shohibul_id || "";
 }
 
-function buildManagedSwitcherHtml() {
-  const list = (state.user && Array.isArray(state.user.managed_shohibuls)) ? state.user.managed_shohibuls : [];
-  if (list.length < 2) return "";
-  const activeId = getActiveShohibulId();
-  return `
-    <div class="card" style="margin-bottom:14px;padding:12px 14px;background:#f5f9f6;border:1px solid #cce0d5;">
-      <div class="row-sub" style="margin-bottom:8px;font-weight:700;color:#123c31;">Pilih Profil Shohibul (${list.length} Nama dalam 1 Akun)</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        ${list.map((p) => {
-          const isAct = p.shohibul_id === activeId;
-          return `<button type="button" class="btn btn-sm ${isAct ? "btn-primary" : "btn-outline"}" style="width:auto;" onclick="switchManagedShohibul('${esc(p.shohibul_id)}')">${esc(p.full_name)} <span style="opacity:0.85;">(${esc(p.shohibul_code)})</span></button>`;
-        }).join("")}
-      </div>
-    </div>
-  `;
-}
-
-window.switchManagedShohibul = async (shohibulId) => {
-  state.activeShohibulId = shohibulId;
-  state.activePkgIdx = "all";
-  state.myDepositsCache = null;
-  state._mineCacheTs = 0;
-  if (state.activeView === "pembayaran-setoran") await renderPembayaranSetoran();
-  else await renderTabunganAnda();
-};
-
 async function renderTabunganAnda() {
   if (!state.user) {
     el("viewTabunganAnda").innerHTML = `
@@ -1649,7 +1617,8 @@ async function renderTabunganAnda() {
   const fetchFreshMine = () => {
     if (state._mineFetching) return;
     state._mineFetching = true;
-    apiPost("deposits.mine")
+    const _activeSid = getActiveShohibulId();
+    apiPost("deposits.mine", _activeSid ? { shohibul_id: _activeSid } : {})
       .then((fresh) => {
         state.myDepositsCache = fresh;
         state._mineCacheTs = Date.now();
@@ -1689,9 +1658,6 @@ async function renderTabunganAnda() {
   const pkgTabsHtml = buildPackageTabsHtml(myPackages, activePkgIdx, "setMyPackageTab");
   const isShohibul = state.user.role === "shohibul";
 
-
-
-  const hasActivePkg = String(state.user.package_validated || "").toLowerCase() === "yes" || Number(bal.verified_balance || 0) > 0 || (Array.isArray(data.deposits) && data.deposits.length > 0);
   const isNewShohibul = isNewNwShohibul(state.user, data.deposits);
   const emptySavingsBanner = isNewShohibul ? `
     <div class="card" style="background:linear-gradient(135deg,#f7f3e8 0%,#eef5f1 100%);border:1px solid #d5c599;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
@@ -1703,6 +1669,105 @@ async function renderTabunganAnda() {
     </div>
   ` : "";
 
+  const isKambingPkg = (p) => String((p && p.program_id) || "").toUpperCase().includes("KAMBING") || String((p && p.label) || "").toLowerCase().includes("kambing");
+  const buildAnimalMockupHtml = (pkgs) => {
+    const list = Array.isArray(pkgs) ? pkgs : [];
+    if (!list.length) return "";
+    const hasKambing = list.some(isKambingPkg);
+    const hasSapi = list.some((p) => !isKambingPkg(p));
+    if (hasSapi && hasKambing) {
+      return `
+        <div class="pkg-mockup-wrap" style="display:flex;align-items:flex-end;justify-content:flex-end;">
+          <img src="assets/sapi.png" alt="Mockup qurban sapi" class="pkg-mockup-img" loading="lazy" decoding="async" style="width:55%;height:100%;" />
+          <img src="assets/kambing.png" alt="Mockup qurban kambing" class="pkg-mockup-img" loading="lazy" decoding="async" style="width:45%;height:88%;margin-left:-12%;" />
+        </div>`;
+    }
+    if (hasKambing) {
+      return `<div class="pkg-mockup-wrap pkg-mockup-gold"><img src="assets/kambing.png" alt="Mockup qurban kambing" class="pkg-mockup-img" loading="lazy" decoding="async" /></div>`;
+    }
+    return `<div class="pkg-mockup-wrap"><img src="assets/sapi.png" alt="Mockup qurban sapi" class="pkg-mockup-img" loading="lazy" decoding="async" /></div>`;
+  };
+  const buildProfileCardHtml = (info, pkgs, isLunas, isLoaded, groupLabel) => {
+    const list = Array.isArray(pkgs) ? pkgs : [];
+    const gl = groupLabel !== undefined ? groupLabel : (info && info.group_label);
+    return `
+      <div class="card card-interactive pkg-card" style="margin:0;min-height:0;height:100%;">
+        <div class="pkg-card-inner">
+          <div class="pkg-card-copy">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <span class="pkg-badge ${isLunas && isLoaded ? "" : "pkg-badge-gold"}">${isLoaded ? (isLunas ? "Lunas" : "Berjalan") : "Memuat..."}</span>
+              <span class="row-sub" style="font-weight:700;">${esc((info && info.shohibul_code) || "-")}${gl ? " · " + esc(gl) : ""}</span>
+            </div>
+            <h3 class="card-title" style="margin:0 0 8px;font-size:17px;">${esc((info && info.full_name) || "-")}</h3>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${list.map((p, pi) => {
+                const isK = isKambingPkg(p);
+                return `<span class="badge ${isK ? "b-pending" : "b-verified"}">P${pi + 1}: ${esc(p.label || (isK ? "Kambing" : "Sapi"))}</span>`;
+              }).join("")}
+            </div>
+          </div>
+          ${buildAnimalMockupHtml(list)}
+        </div>
+      </div>`;
+  };
+
+  const managedList = (state.user && Array.isArray(state.user.managed_shohibuls)) ? state.user.managed_shohibuls : [];
+  let multiRowsHtml = "";
+  if (managedList.length >= 2) {
+    if (!state._managedBalancesMap) state._managedBalancesMap = {};
+    const missing = managedList.filter((m) => !state._managedBalancesMap[m.shohibul_id]);
+    if (missing.length > 0 && !state._managedBalFetching) {
+      state._managedBalFetching = true;
+      Promise.all(missing.map((m) =>
+        apiPost("deposits.mine", { shohibul_id: m.shohibul_id })
+          .then((r) => { if (r && r.balance) state._managedBalancesMap[m.shohibul_id] = r.balance; })
+          .catch(() => {})
+      )).finally(() => {
+        state._managedBalFetching = false;
+        if (state.activeView === "tabungan-anda") renderTabunganAnda();
+      });
+    }
+    state._managedBalancesMap[getActiveShohibulId()] = bal;
+    multiRowsHtml = `
+      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:18px;">
+        ${managedList.map((m) => {
+          const mb = state._managedBalancesMap[m.shohibul_id] || null;
+          const mTarget = mb ? (Number(mb.target_amount || 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL) : (Number(m.target_amount || 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL);
+          const mValid = mb ? Number(mb.verified_balance || 0) : 0;
+          const mRem = Math.max(mTarget - mValid, 0);
+          const mPct = mTarget > 0 ? Math.min(Math.round((mValid / mTarget) * 1000) / 10, 100) : 0;
+          const mRemPct = Math.max(Math.round((100 - mPct) * 10) / 10, 0);
+          const mPkgs = mb ? getShohibulPackages(mb) : getShohibulPackages(m);
+          return `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:stretch;">
+            ${buildProfileCardHtml(m, mPkgs, mRem === 0, Boolean(mb), m.group_label)}
+            <div class="hero-panel" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div class="hero-panel-label" style="margin:0;">Saldo Tervalidasi Anda (${mb ? mPct + "%" : "—"})</div>
+                <span style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#f4ebd0;background:rgba(255,255,255,0.12);border:1px solid rgba(244,235,208,0.35);padding:2px 8px;border-radius:999px;flex-shrink:0;">${esc(m.shohibul_code || "-")}</span>
+              </div>
+              <div class="hero-panel-amount">${mb ? fmtRp(mValid) : "Memuat..."}</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${mb ? mPct : 0}%"></div></div>
+              <div class="hero-panel-grid">
+                <div>
+                  <div class="hero-stat-label">Target Tabungan</div>
+                  <div class="hero-stat-val">${fmtRp(mTarget)}</div>
+                </div>
+                <div>
+                  <div class="hero-stat-label">Kekurangan (${mb ? mRemPct + "%" : "—"})</div>
+                  <div class="hero-stat-val">${mb ? fmtRp(mRem) : "—"}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  const singleDisplayPkgs = (activePkgIdx !== "all" && myPackages[activePkgIdx]) ? [myPackages[activePkgIdx]] : myPackages;
+  const singleGroupLabel = (bal && bal.group_label) || (state.user && state.user.group_label) || "";
+
   el("viewTabunganAnda").innerHTML = `
     <div class="section-head">
       <div>
@@ -1711,43 +1776,65 @@ async function renderTabunganAnda() {
       </div>
     </div>
 
-    ${buildManagedSwitcherHtml()}
     ${emptySavingsBanner}
+    ${multiRowsHtml ? multiRowsHtml : `
     ${pkgTabsHtml}
-
-    <div class="hero-panel" style="margin-bottom:16px;max-width:520px;">
-      <div class="hero-panel-label">${esc(slice.label)} · Tervalidasi (${pctPaid}%)</div>
-      <div class="hero-panel-amount">${fmtRp(effVerified)}</div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pctPaid}%"></div></div>
-      <div class="hero-panel-grid">
-        <div>
-          <div class="hero-stat-label">Target Tabungan</div>
-          <div class="hero-stat-val">${fmtRp(effTarget)}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:stretch;margin-bottom:16px;">
+      ${buildProfileCardHtml(state.user, singleDisplayPkgs, effRemaining === 0 && effTarget > 0, true, singleGroupLabel)}
+      <div class="hero-panel" style="margin:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div class="hero-panel-label" style="margin:0;">${esc(slice.label)} · Tervalidasi (${pctPaid}%)</div>
+          <span style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#f4ebd0;background:rgba(255,255,255,0.12);border:1px solid rgba(244,235,208,0.35);padding:2px 8px;border-radius:999px;flex-shrink:0;">${esc(state.user.shohibul_code || "-")}</span>
         </div>
-        <div>
-          <div class="hero-stat-label">Kekurangan (${pctRem}%)</div>
-          <div class="hero-stat-val">${fmtRp(effRemaining)}</div>
+        <div class="hero-panel-amount">${fmtRp(effVerified)}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pctPaid}%"></div></div>
+        <div class="hero-panel-grid">
+          <div>
+            <div class="hero-stat-label">Target Tabungan</div>
+            <div class="hero-stat-val">${fmtRp(effTarget)}</div>
+          </div>
+          <div>
+            <div class="hero-stat-label">Kekurangan (${pctRem}%)</div>
+            <div class="hero-stat-val">${fmtRp(effRemaining)}</div>
+          </div>
         </div>
       </div>
-    </div>
+    </div>`}
 
-    <div class="grid-3" style="margin-bottom:16px;">
-      <div class="kpi-box"><div class="kpi-label">Dana Tersetor (Terverifikasi)</div><div class="kpi-val">${fmtRp(effVerified)}</div></div>
-      <div class="kpi-box kpi-gold"><div class="kpi-label">Kekurangan Dana</div><div class="kpi-val">${fmtRp(effRemaining)}</div></div>
-      <div class="kpi-box"><div class="kpi-label">Target Tabungan (${pctPaid}%)</div><div class="kpi-val">${fmtRp(effTarget)}</div></div>
-    </div>
-
-    <div class="chart-card">
-      <div class="row-title">Grafik Persentase Tabungan Anda</div>
-      <div class="chart-bar-track" aria-label="Grafik persentase terkumpul dan kekurangan">
-        <div class="chart-seg-emerald" style="width:${pctPaid}%;"></div>
-        <div class="chart-seg-slate" style="width:${pctRem}%;"></div>
+    ${(() => {
+      let kv = effVerified, kr = effRemaining, kt = effTarget, kp = pctPaid, kmp = pctRem;
+      let labelSuffix = "";
+      if (managedList.length >= 2 && state._managedBalancesMap) {
+        kt = 0; kv = 0;
+        managedList.forEach((m) => {
+          const mb = state._managedBalancesMap[m.shohibul_id];
+          const mt = mb ? (Number(mb.target_amount || 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL) : (Number(m.target_amount || 0) || CONFIG.DEFAULT_TARGET_PER_SHOHIBUL);
+          kt += mt;
+          if (mb) kv += Number(mb.verified_balance || 0);
+        });
+        kr = Math.max(kt - kv, 0);
+        kp = kt > 0 ? Math.min(Math.round((kv / kt) * 1000) / 10, 100) : 0;
+        kmp = Math.max(Math.round((100 - kp) * 10) / 10, 0);
+        labelSuffix = ` (${managedList.length} Profil)`;
+      }
+      return `
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="kpi-box"><div class="kpi-label">Dana Tersetor${labelSuffix}</div><div class="kpi-val">${fmtRp(kv)}</div></div>
+        <div class="kpi-box kpi-gold"><div class="kpi-label">Kekurangan Dana${labelSuffix}</div><div class="kpi-val">${fmtRp(kr)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Target Tabungan (${kp}%)</div><div class="kpi-val">${fmtRp(kt)}</div></div>
       </div>
-      <div class="chart-legend">
-        <div class="legend-item"><span class="legend-dot dot-emerald"></span><strong>Terkumpul: ${pctPaid}%</strong> (${fmtRp(effVerified)})</div>
-        <div class="legend-item"><span class="legend-dot dot-slate"></span><strong>Kekurangan: ${pctRem}%</strong> (${fmtRp(effRemaining)})</div>
-      </div>
-    </div>
+      <div class="chart-card">
+        <div class="row-title">Grafik Persentase Tabungan Anda${labelSuffix}</div>
+        <div class="chart-bar-track" aria-label="Grafik persentase terkumpul dan kekurangan">
+          <div class="chart-seg-emerald" style="width:${kp}%;"></div>
+          <div class="chart-seg-slate" style="width:${kmp}%;"></div>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="legend-dot dot-emerald"></span><strong>Terkumpul: ${kp}%</strong> (${fmtRp(kv)})</div>
+          <div class="legend-item"><span class="legend-dot dot-slate"></span><strong>Kekurangan: ${kmp}%</strong> (${fmtRp(kr)})</div>
+        </div>
+      </div>`;
+    })()}
 
     <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
       <div>
@@ -1765,8 +1852,18 @@ async function renderTabunganAnda() {
 }
 
 function buildDepositFormHtml() {
+  const managed = (state.user && Array.isArray(state.user.managed_shohibuls)) ? state.user.managed_shohibuls : [];
+  const activeId = getActiveShohibulId();
+  const shbSelectHtml = managed.length >= 2 ? `
+      <div class="field">
+        <label for="depShohibul">Pilih Nama Shohibul</label>
+        <select id="depShohibul" required>
+          ${managed.map((m) => `<option value="${esc(m.shohibul_id)}"${m.shohibul_id === activeId ? " selected" : ""}>${esc(m.full_name)} (${esc(m.shohibul_code)})</option>`).join("")}
+        </select>
+      </div>` : "";
   return `
     <form id="depositForm">
+      ${shbSelectHtml}
       <div class="field">
         <label for="depMethod">Metode Pembayaran</label>
         <select id="depMethod" required>
@@ -1844,13 +1941,26 @@ function bindDepositForm() {
       el("qrisDownloadWrap")?.classList.add("hidden");
     }, { once: true });
   }
+  const depShbEl = el("depShohibul");
+  if (depShbEl) {
+    depShbEl.addEventListener("change", (e) => { state.activeShohibulId = e.target.value; });
+  }
   syncMethodUi(methodEl.value);
   methodEl.addEventListener("change", (e) => syncMethodUi(e.target.value));
   formEl.addEventListener("submit", submitDepositHandler);
 }
 
-function buildDepositHistoryRowsHtml(deposits, isShohibul) {
-  const seqMap = computeDepositSeqMap(deposits);
+function buildDepositHistoryRowsHtml(deposits, isShohibul, showOwnerName = false) {
+  const byShb = new Map();
+  deposits.forEach((d) => {
+    const k = d.shohibul_id || "_";
+    if (!byShb.has(k)) byShb.set(k, []);
+    byShb.get(k).push(d);
+  });
+  const seqMap = new Map();
+  byShb.forEach((list) => {
+    computeDepositSeqMap(list).forEach((v, id) => seqMap.set(id, v));
+  });
   return deposits.map((d) => {
     const badgeClass = d.status === "verified" ? "badge-verified" : d.status === "rejected" ? "badge-rejected" : "badge-pending";
     const canDeletePending = isShohibul && ["pending", "menunggu_pembayaran"].includes(d.status);
@@ -1863,9 +1973,12 @@ function buildDepositHistoryRowsHtml(deposits, isShohibul) {
     const methodLabel = d.payment_method === "unknown_legacy"
       ? "Pencatatan Awal"
       : `${d.payment_method || "-"}${d.destination_bank ? " " + d.destination_bank : ""}`;
+    const ownerTag = showOwnerName && (d.full_name || d.shohibul_code)
+      ? `<div class="row-sub" style="color:#123c31;font-weight:700;margin-top:2px;">${esc(d.shohibul_code || "")}${d.full_name ? " · " + esc(d.full_name) : ""}</div>`
+      : "";
     return `
       <tr class="history-card-row">
-        <td data-label="ID / Tanggal" class="cell-head"><strong>${esc(d.deposit_id)}</strong><div class="row-sub">Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>${d.verified_at ? `<div class="row-sub">Disahkan: ${esc(formatWibTimestamp(d.verified_at, d.tx_date))}</div>` : ""}</td>
+        <td data-label="ID / Tanggal" class="cell-head"><strong>${esc(d.deposit_id)}</strong>${ownerTag}<div class="row-sub">Diunggah: ${esc(formatWibTimestamp(d.server_submitted_at || d.client_submitted_at, d.tx_date))}</div>${d.verified_at ? `<div class="row-sub">Disahkan: ${esc(formatWibTimestamp(d.verified_at, d.tx_date))}</div>` : ""}</td>
         <td data-label="Metode">${esc(methodLabel)}</td>
         <td data-label="Status"><span class="badge ${badgeClass}">${esc(formatStatusLabel(d.status))}</span>${d.rejection_reason ? `<div class="row-sub" style="color:#b91c1c;">${esc(d.rejection_reason)}</div>` : ""}</td>
         <td data-label="Nominal" class="num">${fmtRp(d.amount)}</td>
@@ -1912,7 +2025,29 @@ async function renderPembayaranSetoran() {
     }
   }
   state.balance = data.balance;
-  const historyRows = buildDepositHistoryRowsHtml(data.deposits || [], true);
+  const managedList = (state.user && Array.isArray(state.user.managed_shohibuls)) ? state.user.managed_shohibuls : [];
+  let combinedDeposits = data.deposits || [];
+  let showOwnerInHist = false;
+  if (managedList.length >= 2) {
+    showOwnerInHist = true;
+    if (!state._managedDepositsAll) {
+      try {
+        const allRes = await Promise.all(managedList.map((m) =>
+          apiPost("deposits.mine", { shohibul_id: m.shohibul_id })
+            .then((r) => (r.deposits || []).map((d) => ({ ...d, full_name: d.full_name || m.full_name, shohibul_code: d.shohibul_code || m.shohibul_code })))
+            .catch(() => [])
+        ));
+        const seen = new Set();
+        state._managedDepositsAll = allRes.flat()
+          .filter((d) => { if (!d || seen.has(d.deposit_id)) return false; seen.add(d.deposit_id); return true; })
+          .sort((a, b) => new Date(b.server_submitted_at || b.client_submitted_at || b.tx_date || 0) - new Date(a.server_submitted_at || a.client_submitted_at || a.tx_date || 0));
+      } catch (_) {
+        state._managedDepositsAll = combinedDeposits;
+      }
+    }
+    combinedDeposits = state._managedDepositsAll;
+  }
+  const historyRows = buildDepositHistoryRowsHtml(combinedDeposits, true, showOwnerInHist);
 
   container.innerHTML = `
     <div class="section-head">
@@ -1922,8 +2057,6 @@ async function renderPembayaranSetoran() {
       </div>
       <button class="btn btn-outline btn-sm" type="button" style="width:auto;" onclick="showView('tabungan-anda')">← Lihat Saldo Tervalidasi</button>
     </div>
-
-    ${buildManagedSwitcherHtml()}
 
     <div id="receiptArea" class="hidden"></div>
 
@@ -1972,7 +2105,7 @@ async function submitDepositHandler(e) {
     destination_bank: method === "transfer" ? el("depBank").value : (method === "qris" ? "QRIS" : ""),
     notes: el("depNotes").value.trim(),
     client_submitted_at: new Date().toISOString(),
-    shohibul_id: getActiveShohibulId(),
+    shohibul_id: el("depShohibul")?.value || getActiveShohibulId(),
     idempotency_key: "ui-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
   };
   if (submitBtn) {
@@ -1988,6 +2121,8 @@ async function submitDepositHandler(e) {
     }
     const res = await apiPost("deposits.submit", payload);
     state.myDepositsCache = null;
+    state._managedBalancesMap = null;
+    state._managedDepositsAll = null;
     state.adminDataCache = null;
     const fresh = await apiPost("deposits.mine", getActiveShohibulId() ? { shohibul_id: getActiveShohibulId() } : {}).catch(() => null);
     if (fresh) {
@@ -3671,7 +3806,6 @@ window.rejectDep = async (depositId) => {
   catch (err) { alert(err.message); }
 };
 
-
 window.deleteAnyDeposit = async (depositId, status) => {
   const warn = status === "verified"
     ? "PERHATIAN: Transaksi ini sudah TERVERIFIKASI. Menghapusnya akan mengurangi saldo jamaah dan membatalkan kwitansi terkait.\n\n"
@@ -3724,12 +3858,6 @@ async function handleLogout() {
   syncNavState();
   toggleDrawer(false);
   showView("beranda");
-  syncBottomNavRole();
-}
-
-function openLoginGate() {
-  openAuthModal("shohibul");
-  el("authModal").classList.add("auth-gate-mode");
   syncBottomNavRole();
 }
 
