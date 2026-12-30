@@ -1797,7 +1797,7 @@ window.closeReceiptModal = () => {
 
 const _receiptCache = new Map();
 
-function buildReceiptHtml(r, receiptFileName) {
+function buildReceiptHtml(r, receiptFileName, seqNum = 1) {
   return `
       <div class="receipt-box receipt-box-modal" data-filename="${esc(receiptFileName)}">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
@@ -1808,6 +1808,7 @@ function buildReceiptHtml(r, receiptFileName) {
           </div>
         </div>
         <div class="receipt-row"><span>Nomor Kwitansi</span><strong>${esc(r.receipt_number)}</strong></div>
+        <div class="receipt-row"><span>Keterangan</span><strong>Setoran ke-${Math.max(1, Number(seqNum) || 1)}</strong></div>
         <div class="receipt-row"><span>Shohibul</span><strong>${esc(r.full_name)} (${esc(r.shohibul_code)})</strong></div>
         <div class="receipt-row"><span>Nominal</span><strong>${fmtRp(r.amount)}</strong></div>
         <div class="receipt-row"><span>Terbilang</span><em>${esc(r.amount_words_id || terbilang(r.amount) + " Rupiah")}</em></div>
@@ -1840,7 +1841,7 @@ async function openReceiptInto(depositId, _areaId, seqNum = 1) {
   // Tampilkan instan dari cache jika kwitansi ini sudah pernah dibuka
   if (_receiptCache.has(depositId)) {
     const r = _receiptCache.get(depositId);
-    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum));
+    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum), seqNum);
     modal.classList.remove("hidden");
     document.body.classList.add("receipt-modal-open");
     return;
@@ -1860,7 +1861,7 @@ async function openReceiptInto(depositId, _areaId, seqNum = 1) {
     const res = await apiPost("receipts.get", { deposit_id: depositId });
     const r = res.receipt;
     _receiptCache.set(depositId, r);
-    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum));
+    body.innerHTML = buildReceiptHtml(r, buildReceiptFilename(r, seqNum), seqNum);
   } catch (err) {
     window.closeReceiptModal();
     alert(err.message);
