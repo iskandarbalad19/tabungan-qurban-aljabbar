@@ -774,6 +774,22 @@ function buildNotificationsList() {
     });
   }
 
+  // 0a. Pengumuman siaran (broadcast) dari Admin / Master Admin ke lonceng
+  const bcasts = Array.isArray(state.publicSummaryCache?.broadcasts) ? state.publicSummaryCache.broadcasts : [];
+  bcasts.forEach((bc) => {
+    const tRole = String(bc.target_role || "all");
+    const match = tRole === "all" || (tRole === "shohibul" && isShb) || (tRole === "admin" && isAdm);
+    if (!match) return;
+    items.push({
+      id: `bcast:${bc.broadcast_id}`,
+      type: "pengumuman",
+      title: bc.title || "Pengumuman Panitia",
+      desc: bc.message || "",
+      time: formatWibTimestamp(bc.created_at, ""),
+      ts: new Date(bc.created_at || 0).getTime() || Date.now()
+    });
+  });
+
   // 1. Update pembaruan realisasi dana oleh admin / master admin
   const reals = (state.reportCache?.realizations || state.adminDataCache?.realRes?.realizations || state.publicSummaryCache?.realizations || []).slice();
   reals.sort((a, b) => new Date(b.created_at || b.tx_date || 0) - new Date(a.created_at || a.tx_date || 0));
@@ -849,8 +865,8 @@ function buildNotificationsList() {
   }
 
   items.sort((a, b) => {
-    const aUrg = (a.type === "pendaftar" || a.type === "verifikasi" || a.id === "shb_profile_incomplete") ? 1 : 0;
-    const bUrg = (b.type === "pendaftar" || b.type === "verifikasi" || b.id === "shb_profile_incomplete") ? 1 : 0;
+    const aUrg = (a.type === "pendaftar" || a.type === "verifikasi" || a.type === "pengumuman" || a.id === "shb_profile_incomplete") ? 1 : 0;
+    const bUrg = (b.type === "pendaftar" || b.type === "verifikasi" || b.type === "pengumuman" || b.id === "shb_profile_incomplete") ? 1 : 0;
     if (aUrg !== bUrg) return bUrg - aUrg;
     return b.ts - a.ts;
   });
@@ -1216,8 +1232,9 @@ async function ensurePublicSummary() {
   const res = await apiPost("public.summary");
   if (res.site_settings) applySiteSettings(res.site_settings);
   const groups = normalizeGroupList(res.groups);
-  state.publicSummaryCache = { summary: res.summary, groups, realizations: res.realizations || [], participants: [], site_settings: res.site_settings || {} };
+  state.publicSummaryCache = { summary: res.summary, groups, realizations: res.realizations || [], participants: [], site_settings: res.site_settings || {}, broadcasts: res.broadcasts || [] };
   renderHero();
+  renderNotifBell();
   return state.publicSummaryCache;
 }
 
@@ -3525,6 +3542,49 @@ async function renderAdmin(forceFresh = false) {
         </form>
       </div>
     `;
+  } else if (state.adminTab === "E") {
+    const bList = Array.isArray(state.publicSummaryCache?.broadcasts) ? state.publicSummaryCache.broadcasts : [];
+    const roleMap = { all: "Semua Akun", shohibul: "Semua Shohibul", admin: "Khusus Admin & Panitia" };
+    bodyHtml = `
+      <div class="card" style="margin-bottom:16px;">
+        <h3 class="card-title">Kirim Pemberitahuan ke Lonceng</h3>
+        <p class="card-desc">Pesan akan langsung muncul di ikon lonceng notifikasi akun tujuan dan otomatis terhitung sebagai pesan baru (belum dibaca).</p>
+        <form id="broadcastForm" style="max-width:640px;">
+          <div class="grid-2" style="gap:12px;">
+            <div class="field"><label for="bcTitle">Judul Pemberitahuan</label><input id="bcTitle" type="text" maxlength="100" placeholder="Contoh: Jadwal Setoran Bulan Syawal" required /></div>
+            <div class="field">
+              <label for="bcTarget">Target Penerima</label>
+              <select id="bcTarget">
+                <option value="all">Semua Akun (Shohibul &amp; Admin)</option>
+                <option value="shohibul">Semua Akun Shohibul</option>
+                <option value="admin">Khusus Admin &amp; Panitia</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="bcMessage">Isi Pesan</label><textarea id="bcMessage" rows="3" maxlength="500" placeholder="Tulis pengumuman singkat dan jelas..." required></textarea></div>
+          <button class="btn btn-primary" type="submit" id="sendBroadcastBtn" style="width:auto;">Kirim ke Lonceng</button>
+          <div id="broadcastMsg" class="hidden" style="margin-top:12px;"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Riwayat Pemberitahuan Terkirim (${bList.length})</h3>
+        ${bList.length ? `
+        <div class="table-wrap">
+          <table class="mobile-stack-table">
+            <thead><tr><th>Judul &amp; Pesan</th><th>Target</th><th>Dikirim</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${bList.map((bc) => `
+              <tr>
+                <td class="cell-head"><strong>${esc(bc.title)}</strong><div class="row-sub" style="margin-top:4px;white-space:normal;">${esc(bc.message)}</div></td>
+                <td><span class="badge b-verified">${esc(roleMap[bc.target_role] || "Semua Akun")}</span></td>
+                <td><div class="row-sub">${esc(formatWibTimestamp(bc.created_at, ""))}</div><div class="row-sub">Oleh: ${esc(bc.created_by || "Admin")}</div></td>
+                <td class="cell-action"><button type="button" class="btn btn-sm" style="background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);width:auto;" data-del-bc="${esc(bc.broadcast_id)}">Hapus</button></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : `<p class="card-desc" style="margin:0;">Belum ada pemberitahuan siaran yang dikirim.</p>`}
+      </div>
+    `;
   } else if (state.adminTab === "C") {
     const enrichedUsers = (p.users || [])
       .map((u) => {
@@ -3677,6 +3737,7 @@ async function renderAdmin(forceFresh = false) {
       ${isMaster ? `<button class="admin-tab ${state.adminTab === "B" ? "active" : ""}" type="button" onclick="setAdminTab('B')">B. Tambah Akun Admin</button>` : ""}
       <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Daftar Akun</button>
       ${isMaster ? `<button class="admin-tab ${state.adminTab === "D" ? "active" : ""}" type="button" onclick="setAdminTab('D')">D. Pengaturan Website</button>` : ""}
+      <button class="admin-tab ${state.adminTab === "E" ? "active" : ""}" type="button" onclick="setAdminTab('E')">E. Kirim Pemberitahuan</button>
     </div>
 
     ${bodyHtml}
@@ -3758,6 +3819,47 @@ async function renderAdmin(forceFresh = false) {
     applySiteSettings(DEFAULT_SITE_SETTINGS);
     renderHero();
     renderAdmin(false);
+  });
+  el("broadcastForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = el("sendBroadcastBtn");
+    const msg = el("broadcastMsg");
+    const title = el("bcTitle")?.value.trim() || "";
+    const message = el("bcMessage")?.value.trim() || "";
+    const target_role = el("bcTarget")?.value || "all";
+    if (btn) { btn.disabled = true; btn.textContent = "Mengirim..."; }
+    try {
+      const res = await apiPost("admin.send_broadcast", { title, message, target_role });
+      if (!state.publicSummaryCache) state.publicSummaryCache = {};
+      state.publicSummaryCache.broadcasts = res.broadcasts || [];
+      renderNotifBell();
+      renderAdmin(false);
+    } catch (err) {
+      if (msg) {
+        msg.className = "alert alert-err";
+        msg.textContent = err.message || "Gagal mengirim pemberitahuan.";
+        msg.classList.remove("hidden");
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Kirim ke Lonceng"; }
+    }
+  });
+  document.querySelectorAll("[data-del-bc]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-del-bc");
+      if (!id || !confirm("Hapus pemberitahuan ini dari lonceng semua akun?")) return;
+      btn.disabled = true;
+      try {
+        const res = await apiPost("admin.delete_broadcast", { broadcast_id: id });
+        if (!state.publicSummaryCache) state.publicSummaryCache = {};
+        state.publicSummaryCache.broadcasts = res.broadcasts || [];
+        renderNotifBell();
+        renderAdmin(false);
+      } catch (err) {
+        alert(err.message || "Gagal menghapus pemberitahuan.");
+        btn.disabled = false;
+      }
+    });
   });
   el("siteSettingsForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
