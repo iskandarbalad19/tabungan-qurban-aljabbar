@@ -608,7 +608,12 @@ html, body {
 
 @media (max-width: 600px) {
   .grid-3, .grid-4 { grid-template-columns: 1fr; }
-  .nav-actions .btn-nav { display: none; }
+  .nav-actions .btn-nav {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px !important;
+    font-size: 12.5px !important;
+  }
 }
 
 @media print {
@@ -2929,10 +2934,16 @@ input:focus, select:focus, textarea:focus {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("assets/islamic-pattern.png") repeat center / 180px auto;
-  opacity: 0.12;
+  background: url("assets/islamic-pattern.png") repeat center / 160px auto;
+  opacity: 0.22;
   pointer-events: none;
   z-index: 0;
+}
+@media (max-width: 600px) {
+  .portal-nav::before {
+    background-size: 120px auto;
+    opacity: 0.26;
+  }
 }
 .portal-nav .nav-inner {
   position: relative;
