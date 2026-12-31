@@ -621,7 +621,6 @@ html, body {
   .portal-main { max-width: 100%; padding: 0; }
 }
 
-
 .wa-fab-img {
   width: 34px;
   height: 34px;
@@ -658,7 +657,6 @@ html, body {
   height: 44px;
   object-fit: contain;
 }
-
 
 /* ---------- Percentage Progress Charts ---------- */
 .chart-card {
@@ -1992,7 +1990,6 @@ html, body {
   }
 }
 
-
 /* =====================================================================
    ORGANIC HUMAN-CRAFTED UI/UX POLISH LAYER (Zero Extra JS/Assets)
    Fokus: hangat, tenang, mudah dibaca, hemat GPU di HP spek menengah
@@ -2935,21 +2932,12 @@ input:focus, select:focus, textarea:focus {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url("assets/islamic-pattern.png");
-  background-repeat: repeat;
-  background-position: center;
-  background-size: var(--nav-pattern-size, 140px) auto;
+  background: url("./assets/islamic-pattern.png") repeat center / var(--nav-pattern-size, 140px) auto;
   opacity: var(--nav-pattern-opacity, 0.30);
   mix-blend-mode: var(--nav-pattern-blend, multiply);
   display: var(--nav-pattern-display, block);
   pointer-events: none;
   z-index: 0;
-}
-@media (max-width: 600px) {
-  .portal-nav::before {
-    background-size: 110px auto;
-    opacity: 0.34;
-  }
 }
 .portal-nav .nav-inner {
   position: relative;
@@ -3704,7 +3692,6 @@ input:focus, select:focus, textarea:focus {
   border-color: rgba(207, 226, 220, 0.9);
 }
 
-
 /* ============================================================
    v2.8.1 — Halaman Login Opsi 2: Mint & Warm Sand (Unified Theme)
    Desktop + Mobile, proporsi font estetik & override !important
@@ -4062,7 +4049,6 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
-
 /* v2.8.2 — Multi Mandala Acak & Kutipan QS. Al-Kautsar [108]: 1–2 */
 .auth-warm-mandalas {
   position: fixed;
@@ -4244,13 +4230,11 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
-
 /* v2.8.7 — Waktu Realtime WIB (mengganti label HARI INI dengan style .hero-cd-kicker) */
 .hero-cd-clock-inline {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
 
 /* ============================================================
    v2.8.9 — Fix Macet / Scroll Freeze di Mobile Android & iOS
@@ -4367,7 +4351,6 @@ input:focus, select:focus, textarea:focus {
   }
 }
 
-
 /* v2.8.12 — Clean proportional login card (desktop + mobile) */
 #authModal.auth-warm-mode {
   padding-top: 28px;
@@ -4421,7 +4404,6 @@ input:focus, select:focus, textarea:focus {
     margin: 10px auto 0 !important;
   }
 }
-
 
 /* v2.8.14 — Pop-up Modal Kwitansi (Desktop & Mobile, Semua Akun) */
 body.receipt-modal-open {

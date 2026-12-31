@@ -174,8 +174,10 @@ function applyTypographyAndColors(cfg) {
   document.body.style.fontStyle = fs;
   document.body.style.fontWeight = fw;
   const patOn = String(cfg.header_pattern_enabled || "yes") !== "no";
-  const patOp = isFinite(Number(cfg.header_pattern_opacity)) ? Math.min(1, Math.max(0, Number(cfg.header_pattern_opacity))) : 0.3;
-  const patSz = isFinite(Number(cfg.header_pattern_size)) ? Math.min(320, Math.max(60, Math.round(Number(cfg.header_pattern_size)))) : 140;
+  const rawOp = String(cfg.header_pattern_opacity ?? "").trim();
+  const rawSz = String(cfg.header_pattern_size ?? "").trim();
+  const patOp = rawOp !== "" && isFinite(Number(rawOp)) ? Math.min(1, Math.max(0, Number(rawOp))) : 0.3;
+  const patSz = rawSz !== "" && isFinite(Number(rawSz)) ? Math.min(320, Math.max(60, Math.round(Number(rawSz)))) : 140;
   const patBl = ["multiply", "normal", "soft-light", "overlay"].includes(cfg.header_pattern_blend) ? cfg.header_pattern_blend : "multiply";
   root.style.setProperty("--nav-pattern-display", patOn ? "block" : "none");
   root.style.setProperty("--nav-pattern-opacity", String(patOp));
@@ -221,7 +223,6 @@ function applySiteSettings(raw) {
   applyTypographyAndColors(merged);
   try { localStorage.setItem("tq_site_settings", JSON.stringify(merged)); } catch (_) {}
 }
-
 
 const state = {
   token: sessionStorage.getItem("tq_token") || "",
