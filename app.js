@@ -116,7 +116,11 @@ const DEFAULT_SITE_SETTINGS = {
   msg_first_deposit: "Terima kasih atas setoran pertama Anda. Semoga menjadi langkah awal yang berkah menuju Idul Adha yang penuh kebahagiaan.",
   msg_pending: "Setoran Anda sudah kami terima dan sedang dicek panitia. Mohon ditunggu, ya — insyaAllah segera kami verifikasi.",
   msg_empty_history: "Belum ada riwayat setoran. Kapan pun sudah siap, Anda bisa mulai menabung dengan tenang melalui tombol di samping.",
-  msg_error_fallback: "Mohon maaf, sedang ada gangguan sementara saat menghubungi server. Silakan coba beberapa saat lagi atau hubungi panitia via WhatsApp."
+  msg_error_fallback: "Mohon maaf, sedang ada gangguan sementara saat menghubungi server. Silakan coba beberapa saat lagi atau hubungi panitia via WhatsApp.",
+  daftar_hero_pill: "PANDUAN NIAT BERQURBAN",
+  daftar_hero_title: "Meluruskan Niat & Keikhlasan Ibadah Qurban",
+  daftar_hero_desc: "Niat berqurban dihadirkan di dalam hati semata-mata karena Allah Ta'ala. Berikut rujukan shahih Al-Qur'an dan Hadits sebagai pegangan kita sebelum menabung dan mendaftar qurban:",
+  daftar_hero_note: "Niat cukup dihadirkan di dalam hati karena Allah Ta’ala tanpa lafazh khusus yang wajib diucapkan keras. Saat penyembelihan, disunnahkan membaca Bismillāh, Allāhu Akbar (HR. Bukhari & Muslim) dan dapat ditambahkan doa penerimaan: Allāhumma taqabbal minnā (HR. Muslim no. 1967)."
 };
 
 const FONT_OPTIONS = [
@@ -1085,11 +1089,9 @@ function renderHero() {
     el("heroContent").innerHTML = `
       <div style="grid-column:1/-1;max-width:960px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px;">
         <div>
-          <div class="hero-pill">PANDUAN NIAT BERQURBAN</div>
-          <h1 class="hero-title" style="font-size:clamp(22px,3.2vw,30px);margin:8px 0 6px;">Meluruskan Niat &amp; Keikhlasan Ibadah Qurban</h1>
-          <p class="hero-desc" style="max-width:740px;margin:0;font-size:13.5px;line-height:1.6;">
-            Niat berqurban dihadirkan di dalam hati semata-mata karena Allah Ta'ala. Berikut rujukan shahih Al-Qur'an dan Hadits sebagai pegangan kita sebelum menabung dan mendaftar qurban:
-          </p>
+          <div class="hero-pill">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).daftar_hero_pill)}</div>
+          <h1 class="hero-title" style="font-size:clamp(22px,3.2vw,30px);margin:8px 0 6px;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).daftar_hero_title)}</h1>
+          <p class="hero-desc" style="max-width:740px;margin:0;font-size:13.5px;line-height:1.6;">${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).daftar_hero_desc)}</p>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
@@ -1134,7 +1136,7 @@ function renderHero() {
         </div>
 
         <div style="font-size:12.5px;line-height:1.6;color:#2f4f48;border-top:1px solid rgba(27,58,51,0.16);padding-top:10px;">
-          <strong style="color:#7a4224;">Catatan Sunnah:</strong> Niat cukup dihadirkan di dalam hati karena Allah Ta’ala tanpa lafazh khusus yang wajib diucapkan keras. Saat penyembelihan, disunnahkan membaca <em>Bismillāh, Allāhu Akbar</em> (HR. Bukhari &amp; Muslim) dan dapat ditambahkan doa penerimaan: <em>Allāhumma taqabbal minnā</em> (HR. Muslim no. 1967).
+          <strong style="color:#7a4224;">Catatan Sunnah:</strong> ${esc((state.siteSettings || DEFAULT_SITE_SETTINGS).daftar_hero_note)}
         </div>
       </div>
     `;
@@ -3531,6 +3533,15 @@ async function renderAdmin(forceFresh = false) {
           <div class="grid-2" style="gap:12px;">
             <div class="field"><label for="set_closing_title">Judul Penutup Beranda</label><input id="set_closing_title" type="text" value="${esc(cfg.closing_title)}" /></div>
             <div class="field"><label for="set_closing_tagline">Tagline Penutup</label><input id="set_closing_tagline" type="text" value="${esc(cfg.closing_tagline)}" /></div>
+          </div>
+          <div style="margin:14px 0;padding:12px 14px;background:var(--emerald-50);border:1px solid var(--slate-200);border-radius:10px;">
+            <div style="font-weight:700;font-size:13px;color:var(--emerald-950);margin-bottom:10px;">Hero Halaman Daftar Tabungan Qurban (Publik)</div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin:0;"><label for="set_daftar_hero_pill">Label Atas (Pill)</label><input id="set_daftar_hero_pill" type="text" value="${esc(cfg.daftar_hero_pill)}" /></div>
+              <div class="field" style="margin:0;"><label for="set_daftar_hero_title">Judul Hero Daftar Program</label><input id="set_daftar_hero_title" type="text" value="${esc(cfg.daftar_hero_title)}" /></div>
+            </div>
+            <div class="field" style="margin-top:10px;"><label for="set_daftar_hero_desc">Deskripsi Hero Daftar Program</label><textarea id="set_daftar_hero_desc" rows="2">${esc(cfg.daftar_hero_desc)}</textarea></div>
+            <div class="field" style="margin:0;"><label for="set_daftar_hero_note">Catatan Sunnah (Bawah Kartu Dalil)</label><textarea id="set_daftar_hero_note" rows="2">${esc(cfg.daftar_hero_note)}</textarea></div>
           </div>
           <div class="field"><label for="set_closing_body">Pesan Penutup Beranda</label><textarea id="set_closing_body" rows="3">${esc(cfg.closing_body)}</textarea></div>
           <hr style="border:0;border-top:1px solid var(--slate-200);margin:16px 0;" />
