@@ -3272,7 +3272,7 @@ async function renderAdmin(forceFresh = false) {
     } else if (state.adminSubTab === "3") {
       subHtml = `
         <h3 class="card-title">3. Input Setoran atas Nama Shohibul</h3>
-        <p class="card-desc">Pilih <strong>Tunai</strong> untuk verifikasi langsung & terbit kwitansi, atau <strong>Transfer</strong> (Bank BSI / BCA + unggah bukti transfer) untuk masuk antrean cek mutasi.</p>
+        <p class="card-desc">Pilih <strong>Tunai</strong> untuk verifikasi langsung &amp; terbit kwitansi, atau <strong>Transfer / QRIS</strong> (unggah bukti opsional) untuk masuk antrean cek mutasi.</p>
         <form id="adminCashForm" style="max-width:520px;">
           <div class="field">
             <label for="admShohibul">Pilih Shohibul</label>
@@ -3283,10 +3283,11 @@ async function renderAdmin(forceFresh = false) {
             <select id="admMethod" required>
               <option value="cash">Tunai (Verifikasi Langsung)</option>
               <option value="transfer">Transfer Bank (BSI / BCA)</option>
+              <option value="qris">QRIS Statis</option>
             </select>
           </div>
           <div id="admTransferFields" class="hidden">
-            <div class="field">
+            <div class="field" id="admBankWrap">
               <label for="admBank">Pilih Bank Tujuan</label>
               <select id="admBank">
                 <option value="BSI">Bank BSI</option>
@@ -3294,7 +3295,7 @@ async function renderAdmin(forceFresh = false) {
               </select>
             </div>
             <div class="field">
-              <label for="admProof">Unggah Bukti Transfer (JPG / PNG, opsional)</label>
+              <label for="admProof">Unggah Bukti Pembayaran (JPG / PNG, opsional)</label>
               <input id="admProof" type="file" accept="image/jpeg,image/png" />
             </div>
           </div>
@@ -3951,7 +3952,9 @@ async function renderAdmin(forceFresh = false) {
   });
 
   el("admMethod")?.addEventListener("change", (e) => {
-    el("admTransferFields")?.classList.toggle("hidden", e.target.value !== "transfer");
+    const m = e.target.value;
+    el("admTransferFields")?.classList.toggle("hidden", m === "cash");
+    el("admBankWrap")?.classList.toggle("hidden", m !== "transfer");
   });
 
   el("adminCashForm")?.addEventListener("submit", async (e) => {
@@ -3964,12 +3967,12 @@ async function renderAdmin(forceFresh = false) {
         amount: Number(el("admAmount").value),
         notes: el("admNotes").value
       };
-      if (method === "transfer") {
-        payload.destination_bank = el("admBank").value;
+      if (method === "transfer" || method === "qris") {
+        payload.destination_bank = method === "qris" ? "QRIS" : el("admBank").value;
         const file = el("admProof")?.files?.[0];
         if (file) {
           if (!["image/jpeg", "image/png"].includes(file.type)) {
-            alert("Format bukti transfer hanya JPG/JPEG atau PNG.");
+            alert("Format bukti pembayaran hanya JPG/JPEG atau PNG.");
             return;
           }
           payload.proof_mime = file.type;
@@ -3981,7 +3984,9 @@ async function renderAdmin(forceFresh = false) {
       state.publicSummaryCache = null;
       alert(res.receipt
         ? "Setoran tunai berhasil dicatat & terverifikasi. Kwitansi: " + res.receipt.receipt_number
-        : "Setoran transfer dicatat (Bank " + payload.destination_bank + ") dengan status Menunggu Verifikasi.");
+        : (method === "qris"
+          ? "Setoran QRIS dicatat dengan status Menunggu Verifikasi."
+          : "Setoran transfer dicatat (Bank " + payload.destination_bank + ") dengan status Menunggu Verifikasi."));
       renderAdmin(true);
     } catch (err) { alert(err.message); }
   });
