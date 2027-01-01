@@ -4480,3 +4480,102 @@ body.receipt-modal-open {
     justify-content: center;
   }
 }
+
+/* Left Sidebar Layout — Panel Admin / Master Admin */
+.admin-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.admin-sidebar {
+  position: sticky;
+  top: 84px;
+  background: var(--surface);
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+.admin-sidebar-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--slate-500);
+  padding: 2px 8px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--slate-100);
+}
+.admin-sidebar .admin-tabs {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-bottom: 0;
+}
+.admin-sidebar .admin-tab {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.admin-sidebar .admin-subtabs {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin: 2px 0 6px 10px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--slate-200);
+  border-bottom: 0;
+}
+.admin-sidebar .admin-subtab {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+.admin-main {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .admin-sidebar {
+    position: static;
+    padding: 10px;
+  }
+  .admin-sidebar .admin-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .admin-sidebar .admin-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-sidebar .admin-tab {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .admin-sidebar .admin-subtabs {
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0;
+    padding: 0;
+    border-left: 0;
+  }
+  .admin-sidebar .admin-subtab {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}

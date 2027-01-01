@@ -2658,6 +2658,19 @@ async function renderLaporan() {
   const pctAmanahOfTarget = Math.max(Math.min(Math.round((saldoAmanah / totalTargetAll) * 1000) / 10, 100), 0);
 
   const isPrivileged = state.user && (state.user.role === "admin" || state.user.role === "master_admin");
+  const md = data.meat_distribution || {};
+  const cm = data.committee || {};
+  const mdMst = Number(md.total_mustahiq || 0);
+  const mdMstPkt = Number(md.total_mustahiq_packets || 0);
+  const mdDone = Number(md.distributed_mustahiq || 0);
+  const mdDonePkt = Number(md.distributed_packets || 0);
+  const mdRemPkt = Number(md.remaining_packets !== undefined ? md.remaining_packets : Math.max(mdMstPkt - mdDonePkt, 0));
+  const mdAllPkt = Number(md.total_all_packets !== undefined ? md.total_all_packets : (mdMstPkt + Number(cm.total_panitia_packets || 0)));
+  const mdCats = Array.isArray(md.by_category) ? md.by_category : [];
+  const cmTotal = Number(cm.total_panitia || 0);
+  const cmPresent = Number(cm.present_panitia || 0);
+  const cmPkt = Number(cm.total_panitia_packets || 0);
+  const cmMembers = Array.isArray(cm.members) ? cm.members : [];
 
   const filteredParticipants = state.reportGroupFilter === "ALL"
     ? participants
@@ -2831,6 +2844,53 @@ async function renderLaporan() {
       </div>
     </div>
 
+    <div class="card" style="padding:0;overflow:hidden;margin-top:14px;">
+      <button type="button" id="toggleDistDropdownBtn" aria-expanded="${state.distSectionOpen ? "true" : "false"}" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border:0;background:transparent;cursor:pointer;text-align:left;font-family:inherit;color:inherit;">
+        <div style="min-width:0;">
+          <h3 class="card-title" style="margin:0;font-size:16px;">Penyaluran Daging, Mustahiq &amp; Panitia</h3>
+          <div class="row-sub" style="margin-top:3px;font-size:12.5px;"><strong style="color:var(--emerald-900);">${mdAllPkt} kantong</strong> · ${mdMst} mustahiq · ${cmTotal} panitia</div>
+        </div>
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 12px;border-radius:999px;background:var(--slate-100);border:1px solid var(--slate-200);font-size:12px;font-weight:600;color:var(--emerald-900);">
+          <span>${state.distSectionOpen ? "Tutup" : "Lihat Rincian"}</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.16s ease;transform:rotate(${state.distSectionOpen ? "180deg" : "0deg"});" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </span>
+      </button>
+      <div class="${state.distSectionOpen ? "" : "hidden"}" style="padding:16px 20px 20px;border-top:1px solid var(--slate-200);">
+        <p class="row-sub" style="margin:0 0 12px;font-size:12.5px;">Diperbarui otomatis dari input dashboard Admin &amp; Master Admin (data pribadi mustahiq &amp; nomor kontak panitia dilindungi).</p>
+        <div class="grid-3" style="margin-bottom:16px;gap:10px;">
+          <div class="kpi-box kpi-gold">
+            <div class="kpi-label">1. Rekap Penerimaan Daging</div>
+            <div class="kpi-val">${mdAllPkt} kantong</div>
+            <div class="kpi-note">Mustahiq: ${mdMstPkt} · Panitia: ${cmPkt} · Tersalur: ${mdDonePkt} · Sisa: ${mdRemPkt}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">2. Jumlah Mustahiq</div>
+            <div class="kpi-val">${mdMst} penerima</div>
+            <div class="kpi-note">${mdDone} sudah menerima · ${Math.max(mdMst - mdDone, 0)} belum</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">3. Panitia Pelaksana</div>
+            <div class="kpi-val">${cmTotal} orang</div>
+            <div class="kpi-note">${cmPresent} hadir / aktif · ${cmPkt} kantong jatah</div>
+          </div>
+        </div>
+        <h4 style="margin:0 0 8px;font-size:14px;">Rincian Penerimaan Daging per Kategori</h4>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data-table">
+            <thead><tr><th>Kategori Mustahiq</th><th style="text-align:right;">Jumlah Penerima</th><th style="text-align:right;">Total Kantong</th></tr></thead>
+            <tbody>${mdCats.length ? mdCats.map((c) => `<tr><td><strong>${esc(c.category)}</strong></td><td class="num">${Number(c.count || 0)}</td><td class="num">${Number(c.packets || 0)}</td></tr>`).join("") : `<tr><td colspan="3" class="row-sub">Belum ada data mustahiq yang diinput Admin.</td></tr>`}</tbody>
+          </table>
+        </div>
+        <h4 style="margin:0 0 8px;font-size:14px;">Daftar Panitia Pelaksana</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th style="width:48px;">No</th><th>Nama Panitia</th><th>Tugas / Seksi</th><th>Status</th></tr></thead>
+            <tbody>${cmMembers.length ? cmMembers.map((m, i) => `<tr><td>${i + 1}</td><td><strong>${esc(m.full_name)}</strong></td><td>${esc(m.role_title || "Anggota")}</td><td><span class="badge ${m.status === "hadir" ? "b-verified" : "b-pending"}">${m.status === "hadir" ? "Hadir" : "Terjadwal"}</span></td></tr>`).join("") : `<tr><td colspan="4" class="row-sub">Belum ada data panitia yang diinput Admin.</td></tr>`}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     ${!isPrivileged ? `` : `
     <div class="card">
       <div class="section-head" style="margin-bottom:12px;">
@@ -2851,6 +2911,10 @@ async function renderLaporan() {
 
   el("toggleRealDropdownBtn")?.addEventListener("click", () => {
     state.realizationOpen = !state.realizationOpen;
+    renderLaporan();
+  });
+  el("toggleDistDropdownBtn")?.addEventListener("click", () => {
+    state.distSectionOpen = !state.distSectionOpen;
     renderLaporan();
   });
   el("filterRealCat")?.addEventListener("change", (e) => {
@@ -3368,14 +3432,6 @@ async function renderAdmin(forceFresh = false) {
 
     bodyHtml = `
       <div class="card">
-        <div class="admin-subtabs">
-          <button class="admin-subtab ${state.adminSubTab === "0" ? "active" : ""}" type="button" onclick="setAdminSubTab('0')">Daftar Shohibul (${participants.length})</button>
-          <button class="admin-subtab ${state.adminSubTab === "1" ? "active" : ""}" type="button" onclick="setAdminSubTab('1')">1. Persetujuan Akun (${q.pending_users.length})</button>
-          <button class="admin-subtab ${state.adminSubTab === "2" ? "active" : ""}" type="button" onclick="setAdminSubTab('2')">2. Verifikasi Setoran (${q.pending_deposits.length})</button>
-          <button class="admin-subtab ${state.adminSubTab === "3" ? "active" : ""}" type="button" onclick="setAdminSubTab('3')">3. Input Setoran</button>
-          <button class="admin-subtab ${state.adminSubTab === "4" ? "active" : ""}" type="button" onclick="setAdminSubTab('4')">4. Realisasi Dana (${realizations.length})</button>
-          <button class="admin-subtab ${state.adminSubTab === "5" ? "active" : ""}" type="button" onclick="setAdminSubTab('5')">5. Riwayat per Jamaah</button>
-        </div>
         ${subHtml}
       </div>
     `;
@@ -3631,6 +3687,191 @@ async function renderAdmin(forceFresh = false) {
         </div>` : `<p class="card-desc" style="margin:0;">Belum ada pemberitahuan siaran yang dikirim.</p>`}
       </div>
     `;
+  } else if (state.adminTab === "F") {
+    bodyHtml = `
+      <div class="card">
+        <h3 class="card-title">F. Kalkulator Daging, Tulang, Jeroan &amp; Kulit</h3>
+        <p class="card-desc">Hitung estimasi hasil penyembelihan berdasarkan <strong>bobot hidup (kg)</strong> per ekor sapi atau kambing. Semua persentase rumus dapat disesuaikan sesuai kondisi ternak.</p>
+        <div class="grid-3" style="gap:12px;margin-bottom:14px;">
+          <div class="field" style="margin:0;">
+            <label for="calcAnimal">Jenis Hewan</label>
+            <select id="calcAnimal">
+              <option value="sapi">Sapi</option>
+              <option value="kambing">Kambing / Domba</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="calcWeight">Bobot Hidup per Ekor (kg)</label>
+            <input id="calcWeight" type="number" min="10" max="1500" step="1" value="300" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="calcCount">Jumlah Ekor</label>
+            <input id="calcCount" type="number" min="1" max="500" step="1" value="1" />
+          </div>
+        </div>
+        <div class="grid-3" style="gap:10px;margin-bottom:14px;">
+          <div class="field" style="margin:0;"><label for="pctDaging">Rumus Daging Murni (%)</label><input id="pctDaging" type="number" min="1" max="80" step="0.5" value="35" /></div>
+          <div class="field" style="margin:0;"><label for="pctTulang">Rumus Tulang (%)</label><input id="pctTulang" type="number" min="1" max="50" step="0.5" value="12" /></div>
+          <div class="field" style="margin:0;"><label for="pctJeroan">Rumus Jeroan (%)</label><input id="pctJeroan" type="number" min="1" max="40" step="0.5" value="10" /></div>
+          <div class="field" style="margin:0;"><label for="pctKulit">Rumus Kulit (%)</label><input id="pctKulit" type="number" min="1" max="30" step="0.5" value="8" /></div>
+          <div class="field" style="margin:0;"><label for="calcPackKg">Berat per Kantong (kg)</label><input id="calcPackKg" type="number" min="0.2" max="10" step="0.1" value="1.0" /></div>
+          <div class="field" style="margin:0;display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" id="calcResetBtn" style="width:100%;">Reset Persentase Standar</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+          <input id="calcLabel" type="text" placeholder="Label opsional (mis: Sapi Pak Ahmad)" style="flex:1;min-width:190px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;font:inherit;" />
+          <button type="button" class="btn btn-primary btn-sm" id="calcAddRecapBtn" style="width:auto;">+ Tambah Sapi ke-1</button>
+        </div>
+        <div class="grid-3" id="calcResultsGrid" style="gap:10px;margin-bottom:14px;"></div>
+        <div class="alert alert-info" style="font-size:12.5px;line-height:1.6;margin:0;" id="calcFormulaBox"></div>
+      </div>
+      <div class="card" style="margin-top:14px;" id="calcRecapCard">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">Rekap Total Hewan Qurban</h3>
+            <p class="card-desc" style="margin:2px 0 0;">Akumulasi otomatis daging, tulang, jeroan, kulit, karkas, dan estimasi kantong dari setiap hewan yang ditambahkan.</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm hidden" id="calcClearRecapBtn" style="width:auto;color:var(--danger);border-color:var(--danger-border);">Kosongkan Rekap</button>
+        </div>
+        <div class="grid-3" id="calcRecapKpi" style="gap:10px;margin-bottom:14px;"></div>
+        <div id="calcRecapTableWrap"></div>
+      </div>
+    `;
+  } else if (state.adminTab === "G") {
+    const items = Array.isArray(state.mustahiqCache) ? state.mustahiqCache : null;
+    const totalPkt = (items || []).reduce((s, x) => s + Math.max(0, Math.floor(Number(x.packets || 0))), 0);
+    const doneCnt = (items || []).filter((x) => x.status === "sudah").length;
+    const mstRows = [];
+    let cpnSeq = 0;
+    (items || []).forEach((x) => {
+      const pk = Math.max(0, Math.floor(Number(x.packets || 0)));
+      const start = cpnSeq + 1;
+      cpnSeq += pk;
+      const fmtC = (n) => "KPN-" + String(n).padStart(3, "0");
+      const couponRange = pk <= 0 ? "-" : (pk === 1 ? fmtC(start) : `${fmtC(start)} s.d. ${fmtC(cpnSeq)}`);
+      mstRows.push({ ...x, pk, couponRange });
+    });
+    bodyHtml = `
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">G. Rekap Mustahiq</h3>
+            <p class="card-desc" style="margin:2px 0 0;">Catat penerima daging qurban, pantau penyaluran, dan unduh file Excel sekaligus nomor kupon daging otomatis.</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="mstExportExcelBtn" style="width:auto;" ${!items || !items.length ? "disabled" : ""}>Unduh Excel &amp; Kupon</button>
+        </div>
+        <div class="grid-3" style="gap:10px;margin-bottom:14px;">
+          <div class="kpi-box"><div class="kpi-label">Total Mustahiq</div><div class="kpi-val">${items ? items.length : "—"}</div></div>
+          <div class="kpi-box kpi-gold"><div class="kpi-label">Total Kantong / Kupon</div><div class="kpi-val">${items ? totalPkt : "—"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Sudah Disalurkan</div><div class="kpi-val">${items ? doneCnt : "—"}</div></div>
+        </div>
+        <form id="mustahiqForm" style="margin-bottom:14px;">
+          <input type="hidden" id="mst_id" />
+          <div class="grid-3" style="gap:10px;">
+            <div class="field" style="margin:0;"><label for="mst_name">Nama Mustahiq</label><input id="mst_name" required placeholder="Nama lengkap / KK" /></div>
+            <div class="field" style="margin:0;"><label for="mst_area">RT/RW / Wilayah</label><input id="mst_area" placeholder="Contoh: RT 05/07" /></div>
+            <div class="field" style="margin:0;">
+              <label for="mst_cat">Kategori</label>
+              <select id="mst_cat">
+                <option value="Dhuafa / Fakir Miskin">Dhuafa / Fakir Miskin</option>
+                <option value="Warga Sekitar">Warga Sekitar</option>
+                <option value="Lembaga / Panti">Lembaga / Panti</option>
+                <option value="Yatim / Janda">Yatim / Janda</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;"><label for="mst_packets">Jumlah Kantong</label><input id="mst_packets" type="number" min="0" max="999" value="1" /></div>
+            <div class="field" style="margin:0;">
+              <label for="mst_status">Status Penyaluran</label>
+              <select id="mst_status">
+                <option value="belum">Belum Disalurkan</option>
+                <option value="sudah">Sudah Disalurkan</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;"><label for="mst_notes">Catatan</label><input id="mst_notes" placeholder="Opsional" /></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-primary btn-sm" type="submit" id="mstSaveBtn" style="width:auto;">Simpan Mustahiq</button>
+            <button class="btn btn-outline btn-sm hidden" type="button" id="mstCancelBtn" style="width:auto;">Batal Edit</button>
+          </div>
+        </form>
+        ${items === null ? `<p class="card-desc" style="margin:0;">Memuat data mustahiq...</p>` : (mstRows.length ? `
+        <div class="table-wrap">
+          <table class="mobile-stack-table">
+            <thead><tr><th>No. Kupon</th><th>Nama &amp; Wilayah</th><th>Kategori</th><th>Kantong</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${mstRows.map((x) => `
+              <tr>
+                <td style="white-space:nowrap;"><span class="badge b-verified">${esc(x.couponRange)}</span></td>
+                <td class="cell-head"><strong>${esc(x.full_name)}</strong><div class="row-sub">${esc(x.area || "-")}${x.notes ? " · " + esc(x.notes) : ""}</div></td>
+                <td>${esc(x.category || "-")}</td>
+                <td class="num"><strong>${x.pk}</strong></td>
+                <td><span class="badge ${x.status === "sudah" ? "b-verified" : "b-pending"}">${x.status === "sudah" ? "Sudah" : "Belum"}</span></td>
+                <td class="cell-action" style="white-space:nowrap;">
+                  <button type="button" class="btn btn-outline btn-sm" style="width:auto;" data-edit-mst="${esc(x.mustahiq_id)}">Ubah</button>
+                  <button type="button" class="btn btn-sm" style="width:auto;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);" data-del-recap="mustahiq:${esc(x.mustahiq_id)}">Hapus</button>
+                </td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : `<p class="card-desc" style="margin:0;">Belum ada data mustahiq.</p>`)}
+      </div>
+    `;
+  } else if (state.adminTab === "H") {
+    const items = Array.isArray(state.panitiaCache) ? state.panitiaCache : null;
+    const totalPkt = (items || []).reduce((s, x) => s + Number(x.packets || 0), 0);
+    const hadirCnt = (items || []).filter((x) => x.status === "hadir").length;
+    bodyHtml = `
+      <div class="card" style="margin-bottom:14px;">
+        <h3 class="card-title">H. Rekap Panitia</h3>
+        <p class="card-desc">Kelola susunan panitia qurban, tugas/seksi, nomor WhatsApp, jatah kantong, dan status kehadiran hari H.</p>
+        <div class="grid-3" style="gap:10px;margin-bottom:14px;">
+          <div class="kpi-box"><div class="kpi-label">Total Panitia</div><div class="kpi-val">${items ? items.length : "—"}</div></div>
+          <div class="kpi-box kpi-gold"><div class="kpi-label">Total Kantong Panitia</div><div class="kpi-val">${items ? totalPkt : "—"}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Hadir / Aktif</div><div class="kpi-val">${items ? hadirCnt : "—"}</div></div>
+        </div>
+        <form id="panitiaForm" style="margin-bottom:14px;">
+          <input type="hidden" id="pnt_id" />
+          <div class="grid-3" style="gap:10px;">
+            <div class="field" style="margin:0;"><label for="pnt_name">Nama Panitia</label><input id="pnt_name" required placeholder="Nama lengkap" /></div>
+            <div class="field" style="margin:0;"><label for="pnt_role">Tugas / Seksi</label><input id="pnt_role" placeholder="Penyembelihan / Distribusi" /></div>
+            <div class="field" style="margin:0;"><label for="pnt_phone">No. WhatsApp</label><input id="pnt_phone" type="tel" placeholder="08xxxxxxxxxx" /></div>
+            <div class="field" style="margin:0;"><label for="pnt_packets">Jatah Kantong</label><input id="pnt_packets" type="number" min="0" max="999" value="1" /></div>
+            <div class="field" style="margin:0;">
+              <label for="pnt_status">Status Kehadiran</label>
+              <select id="pnt_status">
+                <option value="terjadwal">Terjadwal</option>
+                <option value="hadir">Hadir</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;"><label for="pnt_notes">Catatan</label><input id="pnt_notes" placeholder="Opsional" /></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-primary btn-sm" type="submit" id="pntSaveBtn" style="width:auto;">Simpan Panitia</button>
+            <button class="btn btn-outline btn-sm hidden" type="button" id="pntCancelBtn" style="width:auto;">Batal Edit</button>
+          </div>
+        </form>
+        ${items === null ? `<p class="card-desc" style="margin:0;">Memuat data panitia...</p>` : (items.length ? `
+        <div class="table-wrap">
+          <table class="mobile-stack-table">
+            <thead><tr><th>Nama &amp; Kontak</th><th>Tugas / Seksi</th><th>Kantong</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${items.map((x) => `
+              <tr>
+                <td class="cell-head"><strong>${esc(x.full_name)}</strong><div class="row-sub">${esc(x.phone || "-")}${x.notes ? " · " + esc(x.notes) : ""}</div></td>
+                <td>${esc(x.role_title || "-")}</td>
+                <td class="num"><strong>${Number(x.packets || 0)}</strong></td>
+                <td><span class="badge ${x.status === "hadir" ? "b-verified" : "b-pending"}">${x.status === "hadir" ? "Hadir" : "Terjadwal"}</span></td>
+                <td class="cell-action" style="white-space:nowrap;">
+                  <button type="button" class="btn btn-outline btn-sm" style="width:auto;" data-edit-pnt="${esc(x.panitia_id)}">Ubah</button>
+                  <button type="button" class="btn btn-sm" style="width:auto;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);" data-del-recap="panitia:${esc(x.panitia_id)}">Hapus</button>
+                </td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : `<p class="card-desc" style="margin:0;">Belum ada data panitia.</p>`)}
+      </div>
+    `;
   } else if (state.adminTab === "C") {
     const enrichedUsers = (p.users || [])
       .map((u) => {
@@ -3778,15 +4019,32 @@ async function renderAdmin(forceFresh = false) {
       </div>
     </div>
 
-    <div class="admin-tabs">
-      <button class="admin-tab ${state.adminTab === "A" ? "active" : ""}" type="button" onclick="setAdminTab('A')">A. Daftar Shohibul Qurban</button>
-      ${isMaster ? `<button class="admin-tab ${state.adminTab === "B" ? "active" : ""}" type="button" onclick="setAdminTab('B')">B. Tambah Akun Admin</button>` : ""}
-      <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Daftar Akun</button>
-      ${isMaster ? `<button class="admin-tab ${state.adminTab === "D" ? "active" : ""}" type="button" onclick="setAdminTab('D')">D. Pengaturan Website</button>` : ""}
-      <button class="admin-tab ${state.adminTab === "E" ? "active" : ""}" type="button" onclick="setAdminTab('E')">E. Kirim Pemberitahuan</button>
+    <div class="admin-layout">
+      <aside class="admin-sidebar" aria-label="Menu Panel Admin">
+        <div class="admin-sidebar-title">Menu ${isMaster ? "Master Admin" : "Admin"}</div>
+        <div class="admin-tabs">
+          <button class="admin-tab ${state.adminTab === "A" ? "active" : ""}" type="button" onclick="setAdminTab('A')">A. Daftar Shohibul Qurban</button>
+          <div class="admin-subtabs ${state.adminTab === "A" ? "" : "hidden"}">
+            <button class="admin-subtab ${state.adminSubTab === "0" ? "active" : ""}" type="button" onclick="setAdminSubTab('0')">Daftar Shohibul (${participants.length})</button>
+            <button class="admin-subtab ${state.adminSubTab === "1" ? "active" : ""}" type="button" onclick="setAdminSubTab('1')">1. Persetujuan Akun (${q.pending_users.length})</button>
+            <button class="admin-subtab ${state.adminSubTab === "2" ? "active" : ""}" type="button" onclick="setAdminSubTab('2')">2. Verifikasi Setoran (${q.pending_deposits.length})</button>
+            <button class="admin-subtab ${state.adminSubTab === "3" ? "active" : ""}" type="button" onclick="setAdminSubTab('3')">3. Input Setoran</button>
+            <button class="admin-subtab ${state.adminSubTab === "4" ? "active" : ""}" type="button" onclick="setAdminSubTab('4')">4. Realisasi Dana (${realizations.length})</button>
+            <button class="admin-subtab ${state.adminSubTab === "5" ? "active" : ""}" type="button" onclick="setAdminSubTab('5')">5. Riwayat per Jamaah</button>
+          </div>
+          ${isMaster ? `<button class="admin-tab ${state.adminTab === "B" ? "active" : ""}" type="button" onclick="setAdminTab('B')">B. Tambah Akun Admin</button>` : ""}
+          <button class="admin-tab ${state.adminTab === "C" ? "active" : ""}" type="button" onclick="setAdminTab('C')">C. Daftar Akun</button>
+          ${isMaster ? `<button class="admin-tab ${state.adminTab === "D" ? "active" : ""}" type="button" onclick="setAdminTab('D')">D. Pengaturan Website</button>` : ""}
+          <button class="admin-tab ${state.adminTab === "E" ? "active" : ""}" type="button" onclick="setAdminTab('E')">E. Kirim Pemberitahuan</button>
+          <button class="admin-tab ${state.adminTab === "F" ? "active" : ""}" type="button" onclick="setAdminTab('F')">F. Kalkulator Daging</button>
+          <button class="admin-tab ${state.adminTab === "G" ? "active" : ""}" type="button" onclick="setAdminTab('G')">G. Rekap Mustahiq</button>
+          <button class="admin-tab ${state.adminTab === "H" ? "active" : ""}" type="button" onclick="setAdminTab('H')">H. Rekap Panitia</button>
+        </div>
+      </aside>
+      <div class="admin-main">
+        ${bodyHtml}
+      </div>
     </div>
-
-    ${bodyHtml}
   `;
 
   el("shbSortSelect")?.addEventListener("change", (e) => {
@@ -3865,6 +4123,370 @@ async function renderAdmin(forceFresh = false) {
     applySiteSettings(DEFAULT_SITE_SETTINGS);
     renderHero();
     renderAdmin(false);
+  });
+  // Tab F: Kalkulator Daging, Tulang, Jeroan, Kulit + Rekap Hewan ke-n
+  if (state.adminTab === "F" && el("calcAnimal")) {
+    const RECAP_KEY = "tq_meat_calc_recap";
+    const std = {
+      sapi: { w: 300, d: 35, t: 12, j: 10, k: 8 },
+      kambing: { w: 30, d: 30, t: 12, j: 8, k: 7 }
+    };
+    const fmtKg = (v) => v.toFixed(1).replace(".", ",") + " kg";
+    const loadRecap = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RECAP_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) { return []; }
+    };
+    const saveRecap = (list) => {
+      state.meatCalcList = list;
+      try { localStorage.setItem(RECAP_KEY, JSON.stringify(list)); } catch (_) {}
+    };
+    const computeItem = (jenis, w, cnt, pd, pt, pj, pk, packKg) => {
+      const totalW = w * cnt;
+      const daging = totalW * (pd / 100);
+      const tulang = totalW * (pt / 100);
+      const jeroan = totalW * (pj / 100);
+      const kulit = totalW * (pk / 100);
+      const karkas = daging + tulang;
+      const totalEdible = daging + tulang + jeroan;
+      const kantongDaging = Math.floor(daging / packKg);
+      const kantongCampur = Math.floor(totalEdible / packKg);
+      return { jenis, w, cnt, pd, pt, pj, pk, packKg, totalW, daging, tulang, jeroan, kulit, karkas, totalEdible, kantongDaging, kantongCampur };
+    };
+    const getInputs = () => computeItem(
+      el("calcAnimal").value,
+      Math.max(0, Number(el("calcWeight").value || 0)),
+      Math.max(1, Math.floor(Number(el("calcCount").value || 1))),
+      Math.max(0, Number(el("pctDaging").value || 0)),
+      Math.max(0, Number(el("pctTulang").value || 0)),
+      Math.max(0, Number(el("pctJeroan").value || 0)),
+      Math.max(0, Number(el("pctKulit").value || 0)),
+      Math.max(0.1, Number(el("calcPackKg").value || 1))
+    );
+    const updateAddBtnLabel = (list) => {
+      const btn = el("calcAddRecapBtn");
+      if (!btn) return;
+      const jenis = el("calcAnimal").value;
+      const sameCnt = list.filter((x) => x.jenis === jenis).length;
+      const nama = jenis === "sapi" ? "Sapi" : "Kambing";
+      btn.textContent = `+ Tambah ${nama} ke-${sameCnt + 1}`;
+    };
+    const renderRecap = () => {
+      const list = Array.isArray(state.meatCalcList) ? state.meatCalcList : loadRecap();
+      state.meatCalcList = list;
+      updateAddBtnLabel(list);
+      const clearBtn = el("calcClearRecapBtn");
+      if (clearBtn) clearBtn.classList.toggle("hidden", list.length === 0);
+      const kpiWrap = el("calcRecapKpi");
+      const tblWrap = el("calcRecapTableWrap");
+      if (!kpiWrap || !tblWrap) return;
+      if (!list.length) {
+        kpiWrap.innerHTML = "";
+        tblWrap.innerHTML = `<p class="card-desc" style="margin:0;">Belum ada hewan yang dimasukkan ke rekap. Atur bobot di atas lalu klik <strong>+ Tambah Sapi ke-1</strong> (atau Kambing) untuk mulai merekap.</p>`;
+        return;
+      }
+      const tot = list.reduce((a, x) => ({
+        cnt: a.cnt + x.cnt,
+        totalW: a.totalW + x.totalW,
+        daging: a.daging + x.daging,
+        tulang: a.tulang + x.tulang,
+        jeroan: a.jeroan + x.jeroan,
+        kulit: a.kulit + x.kulit,
+        karkas: a.karkas + x.karkas,
+        totalEdible: a.totalEdible + x.totalEdible,
+        kantongDaging: a.kantongDaging + x.kantongDaging,
+        kantongCampur: a.kantongCampur + x.kantongCampur
+      }), { cnt: 0, totalW: 0, daging: 0, tulang: 0, jeroan: 0, kulit: 0, karkas: 0, totalEdible: 0, kantongDaging: 0, kantongCampur: 0 });
+      const sapiCnt = list.filter((x) => x.jenis === "sapi").reduce((s, x) => s + x.cnt, 0);
+      const kmbCnt = list.filter((x) => x.jenis === "kambing").reduce((s, x) => s + x.cnt, 0);
+      const ringkasEkor = [sapiCnt ? `${sapiCnt} sapi` : "", kmbCnt ? `${kmbCnt} kambing` : ""].filter(Boolean).join(" · ");
+      kpiWrap.innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">Total Daging Murni</div><div class="kpi-val">${fmtKg(tot.daging)}</div><div class="kpi-note">${esc(ringkasEkor)} · Bobot ${fmtKg(tot.totalW)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Total Tulang</div><div class="kpi-val">${fmtKg(tot.tulang)}</div><div class="kpi-note">Total Karkas: ${fmtKg(tot.karkas)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Total Jeroan</div><div class="kpi-val">${fmtKg(tot.jeroan)}</div><div class="kpi-note">Siap bagi: ${fmtKg(tot.totalEdible)}</div></div>
+        <div class="kpi-box kpi-gold"><div class="kpi-label">Total Kulit</div><div class="kpi-val">${fmtKg(tot.kulit)}</div><div class="kpi-note">${list.length} baris rekap (${tot.cnt} ekor)</div></div>
+        <div class="kpi-box kpi-gold"><div class="kpi-label">Total Kantong Campur</div><div class="kpi-val">${tot.kantongCampur} kantong</div><div class="kpi-note">Khusus daging murni: ${tot.kantongDaging} kantong</div></div>
+      `;
+      tblWrap.innerHTML = `
+        <div class="table-wrap">
+          <table class="mobile-stack-table">
+            <thead>
+              <tr>
+                <th>Hewan</th>
+                <th class="num">Bobot Hidup</th>
+                <th class="num">Daging</th>
+                <th class="num">Tulang</th>
+                <th class="num">Jeroan</th>
+                <th class="num">Kulit</th>
+                <th class="num">Kantong</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((x) => `
+              <tr>
+                <td class="cell-head"><strong>${esc(x.label)}</strong><div class="row-sub">${x.cnt} ekor · ${x.w} kg/ekor · (${x.pd}/${x.pt}/${x.pj}/${x.pk}%)</div></td>
+                <td class="num">${fmtKg(x.totalW)}</td>
+                <td class="num"><strong>${fmtKg(x.daging)}</strong></td>
+                <td class="num">${fmtKg(x.tulang)}</td>
+                <td class="num">${fmtKg(x.jeroan)}</td>
+                <td class="num">${fmtKg(x.kulit)}</td>
+                <td class="num">${x.kantongCampur}<div class="row-sub">Murni: ${x.kantongDaging}</div></td>
+                <td class="cell-action"><button type="button" class="btn btn-sm" style="width:auto;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border);" data-del-calc-item="${esc(x.id)}">Hapus</button></td>
+              </tr>`).join("")}
+            </tbody>
+            <tfoot>
+              <tr style="background:var(--surface-soft);font-weight:700;">
+                <td>TOTAL (${tot.cnt} ekor)</td>
+                <td class="num">${fmtKg(tot.totalW)}</td>
+                <td class="num">${fmtKg(tot.daging)}</td>
+                <td class="num">${fmtKg(tot.tulang)}</td>
+                <td class="num">${fmtKg(tot.jeroan)}</td>
+                <td class="num">${fmtKg(tot.kulit)}</td>
+                <td class="num">${tot.kantongCampur}<div class="row-sub" style="font-weight:400;">Murni: ${tot.kantongDaging}</div></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>`;
+      tblWrap.querySelectorAll("[data-del-calc-item]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = b.getAttribute("data-del-calc-item");
+          saveRecap((state.meatCalcList || []).filter((x) => x.id !== id));
+          renderRecap();
+        });
+      });
+    };
+    const runCalc = () => {
+      const c = getInputs();
+      if (el("calcResultsGrid")) {
+        el("calcResultsGrid").innerHTML = `
+          <div class="kpi-box"><div class="kpi-label">Daging Murni (${c.pd}%)</div><div class="kpi-val">${fmtKg(c.daging)}</div><div class="kpi-note">${fmtKg(c.daging / c.cnt)} / ekor</div></div>
+          <div class="kpi-box"><div class="kpi-label">Tulang (${c.pt}%)</div><div class="kpi-val">${fmtKg(c.tulang)}</div><div class="kpi-note">${fmtKg(c.tulang / c.cnt)} / ekor</div></div>
+          <div class="kpi-box"><div class="kpi-label">Jeroan (${c.pj}%)</div><div class="kpi-val">${fmtKg(c.jeroan)}</div><div class="kpi-note">${fmtKg(c.jeroan / c.cnt)} / ekor</div></div>
+          <div class="kpi-box kpi-gold"><div class="kpi-label">Kulit (${c.pk}%)</div><div class="kpi-val">${fmtKg(c.kulit)}</div><div class="kpi-note">${fmtKg(c.kulit / c.cnt)} / ekor</div></div>
+          <div class="kpi-box"><div class="kpi-label">Estimasi Karkas</div><div class="kpi-val">${fmtKg(c.karkas)}</div><div class="kpi-note">Daging + Tulang (${(c.pd + c.pt).toFixed(1)}%)</div></div>
+          <div class="kpi-box kpi-gold"><div class="kpi-label">Estimasi Kantong (${c.packKg} kg)</div><div class="kpi-val">${c.kantongCampur} kantong</div><div class="kpi-note">Khusus daging murni: ${c.kantongDaging} kantong</div></div>
+        `;
+      }
+      if (el("calcFormulaBox")) {
+        el("calcFormulaBox").innerHTML = `
+          <strong>Rumus Perhitungan (${c.jenis === "sapi" ? "Sapi" : "Kambing / Domba"}):</strong><br/>
+          • <strong>Total Bobot Hidup:</strong> ${c.w} kg × ${c.cnt} ekor = <strong>${fmtKg(c.totalW)}</strong><br/>
+          • <strong>Daging Murni</strong> = Total Bobot × ${c.pd}% = ${fmtKg(c.totalW)} × ${(c.pd / 100).toFixed(3)} = <strong>${fmtKg(c.daging)}</strong><br/>
+          • <strong>Tulang</strong> = Total Bobot × ${c.pt}% = <strong>${fmtKg(c.tulang)}</strong> &nbsp;|&nbsp; <strong>Jeroan</strong> = Total Bobot × ${c.pj}% = <strong>${fmtKg(c.jeroan)}</strong> &nbsp;|&nbsp; <strong>Kulit</strong> = Total Bobot × ${c.pk}% = <strong>${fmtKg(c.kulit)}</strong><br/>
+          • <strong>Karkas</strong> = Daging + Tulang = <strong>${fmtKg(c.karkas)}</strong> &nbsp;|&nbsp; <strong>Total Siap Bagi</strong> = Daging + Tulang + Jeroan = <strong>${fmtKg(c.totalEdible)}</strong><br/>
+          • <strong>Jumlah Kantong Campur</strong> = ⌊ ${fmtKg(c.totalEdible)} ÷ ${c.packKg} kg ⌋ = <strong>${c.kantongCampur} kantong</strong>
+        `;
+      }
+      updateAddBtnLabel(state.meatCalcList || loadRecap());
+    };
+    const applyStd = (jenis) => {
+      const s = std[jenis] || std.sapi;
+      el("calcWeight").value = s.w;
+      el("pctDaging").value = s.d;
+      el("pctTulang").value = s.t;
+      el("pctJeroan").value = s.j;
+      el("pctKulit").value = s.k;
+      runCalc();
+    };
+    el("calcAnimal").addEventListener("change", () => applyStd(el("calcAnimal").value));
+    el("calcResetBtn")?.addEventListener("click", () => applyStd(el("calcAnimal").value));
+    el("calcAddRecapBtn")?.addEventListener("click", () => {
+      const c = getInputs();
+      if (c.w <= 0) { alert("Masukkan bobot hidup lebih dari 0 kg."); return; }
+      const list = Array.isArray(state.meatCalcList) ? state.meatCalcList.slice() : loadRecap();
+      const sameCnt = list.filter((x) => x.jenis === c.jenis).length;
+      const defaultLbl = `${c.jenis === "sapi" ? "Sapi" : "Kambing"} ke-${sameCnt + 1}`;
+      const customLbl = (el("calcLabel")?.value || "").trim();
+      list.push({ id: "mc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), label: customLbl || defaultLbl, ...c });
+      saveRecap(list);
+      if (el("calcLabel")) el("calcLabel").value = "";
+      renderRecap();
+    });
+    el("calcClearRecapBtn")?.addEventListener("click", () => {
+      saveRecap([]);
+      renderRecap();
+    });
+    ["calcWeight", "calcCount", "pctDaging", "pctTulang", "pctJeroan", "pctKulit", "calcPackKg"].forEach((id) => {
+      el(id)?.addEventListener("input", runCalc);
+    });
+    state.meatCalcList = loadRecap();
+    runCalc();
+    renderRecap();
+  }
+
+  // Tab G & H: Auto-load & CRUD Mustahiq / Panitia
+  if (state.adminTab === "G" && !Array.isArray(state.mustahiqCache) && !state._mstFetching) {
+    state._mstFetching = true;
+    apiPost("admin.list_recap", { type: "mustahiq" })
+      .then((r) => { state.mustahiqCache = r.items || []; })
+      .catch(() => { state.mustahiqCache = []; })
+      .finally(() => { state._mstFetching = false; if (state.activeView === "admin" && state.adminTab === "G") renderAdmin(false); });
+  }
+  if (state.adminTab === "H" && !Array.isArray(state.panitiaCache) && !state._pntFetching) {
+    state._pntFetching = true;
+    apiPost("admin.list_recap", { type: "panitia" })
+      .then((r) => { state.panitiaCache = r.items || []; })
+      .catch(() => { state.panitiaCache = []; })
+      .finally(() => { state._pntFetching = false; if (state.activeView === "admin" && state.adminTab === "H") renderAdmin(false); });
+  }
+  el("mustahiqForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = el("mstSaveBtn");
+    if (btn) btn.disabled = true;
+    try {
+      const r = await apiPost("admin.save_recap", {
+        type: "mustahiq",
+        item: {
+          mustahiq_id: el("mst_id")?.value || "",
+          full_name: el("mst_name").value.trim(),
+          area: el("mst_area").value.trim(),
+          category: el("mst_cat").value,
+          packets: Number(el("mst_packets").value || 0),
+          status: el("mst_status").value,
+          notes: el("mst_notes").value.trim()
+        }
+      });
+      state.mustahiqCache = r.items || [];
+      renderAdmin(false);
+    } catch (err) { alert(err.message); }
+    finally { if (btn) btn.disabled = false; }
+  });
+  el("mstExportExcelBtn")?.addEventListener("click", () => {
+    const items = Array.isArray(state.mustahiqCache) ? state.mustahiqCache : [];
+    if (!items.length) { alert("Belum ada data mustahiq untuk diunduh."); return; }
+    const xmlEsc = (v) => {
+      let s = String(v == null ? "" : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+    };
+    const cellStr = (v, sty) => `<Cell${sty ? ` ss:StyleID="${sty}"` : ""}><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`;
+    const cellNum = (v, sty) => `<Cell${sty ? ` ss:StyleID="${sty}"` : ""}><Data ss:Type="Number">${Number(v || 0)}</Data></Cell>`;
+    const fmtC = (n) => "KPN-" + String(n).padStart(3, "0");
+    let seq = 0;
+    let totalPkt = 0;
+    const recapRows = [];
+    const couponRows = [];
+    items.forEach((x, idx) => {
+      const pk = Math.max(0, Math.floor(Number(x.packets || 0)));
+      const start = seq + 1;
+      totalPkt += pk;
+      const statusLbl = x.status === "sudah" ? "Sudah Disalurkan" : "Belum Disalurkan";
+      for (let i = 1; i <= pk; i++) {
+        seq++;
+        couponRows.push(`<Row>${cellStr(fmtC(seq))}${cellStr(x.full_name || "-")}${cellStr(x.area || "-")}${cellStr(x.category || "-")}${cellStr(statusLbl)}${cellStr(x.notes || "")}</Row>`);
+      }
+      const range = pk <= 0 ? "-" : (pk === 1 ? fmtC(start) : `${fmtC(start)} s.d. ${fmtC(seq)}`);
+      recapRows.push(`<Row>${cellNum(idx + 1)}${cellStr(range)}${cellStr(x.full_name || "-")}${cellStr(x.area || "-")}${cellStr(x.category || "-")}${cellNum(pk)}${cellStr(statusLbl)}${cellStr(x.notes || "")}</Row>`);
+    });
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0B5E42" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="tot"><Font ss:Bold="1"/><Interior ss:Color="#E6F4EE" ss:Pattern="Solid"/></Style>
+  </Styles>
+  <Worksheet ss:Name="Rekap Mustahiq">
+    <Table>
+      <Row>${["No", "No. Kupon", "Nama Mustahiq", "RT/RW / Wilayah", "Kategori", "Jumlah Kantong", "Status Penyaluran", "Catatan"].map((h) => cellStr(h, "hdr")).join("")}</Row>
+      ${recapRows.join("\n      ")}
+      <Row>${cellStr("", "tot")}${cellStr("", "tot")}${cellStr("TOTAL (" + items.length + " Mustahiq)", "tot")}${cellStr("", "tot")}${cellStr("", "tot")}${cellNum(totalPkt, "tot")}${cellStr("", "tot")}${cellStr("", "tot")}</Row>
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Daftar Kupon Daging">
+    <Table>
+      <Row>${["No. Kupon", "Nama Mustahiq", "RT/RW / Wilayah", "Kategori", "Status Penyaluran", "Catatan"].map((h) => cellStr(h, "hdr")).join("")}</Row>
+      ${couponRows.join("\n      ")}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+    const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    const today = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `Rekap_Mustahiq_Kupon_Qurban_${today}.xls`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  el("mstCancelBtn")?.addEventListener("click", () => {
+    el("mustahiqForm")?.reset();
+    if (el("mst_id")) el("mst_id").value = "";
+    el("mstCancelBtn")?.classList.add("hidden");
+  });
+  document.querySelectorAll("[data-edit-mst]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-edit-mst");
+      const x = (state.mustahiqCache || []).find((i) => i.mustahiq_id === id);
+      if (!x) return;
+      el("mst_id").value = x.mustahiq_id;
+      el("mst_name").value = x.full_name || "";
+      el("mst_area").value = x.area || "";
+      el("mst_cat").value = x.category || "Dhuafa / Fakir Miskin";
+      el("mst_packets").value = Number(x.packets || 0);
+      el("mst_status").value = x.status || "belum";
+      el("mst_notes").value = x.notes || "";
+      el("mstCancelBtn")?.classList.remove("hidden");
+    });
+  });
+  el("panitiaForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = el("pntSaveBtn");
+    if (btn) btn.disabled = true;
+    try {
+      const r = await apiPost("admin.save_recap", {
+        type: "panitia",
+        item: {
+          panitia_id: el("pnt_id")?.value || "",
+          full_name: el("pnt_name").value.trim(),
+          role_title: el("pnt_role").value.trim(),
+          phone: el("pnt_phone").value.trim(),
+          packets: Number(el("pnt_packets").value || 0),
+          status: el("pnt_status").value,
+          notes: el("pnt_notes").value.trim()
+        }
+      });
+      state.panitiaCache = r.items || [];
+      renderAdmin(false);
+    } catch (err) { alert(err.message); }
+    finally { if (btn) btn.disabled = false; }
+  });
+  el("pntCancelBtn")?.addEventListener("click", () => {
+    el("panitiaForm")?.reset();
+    if (el("pnt_id")) el("pnt_id").value = "";
+    el("pntCancelBtn")?.classList.add("hidden");
+  });
+  document.querySelectorAll("[data-edit-pnt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-edit-pnt");
+      const x = (state.panitiaCache || []).find((i) => i.panitia_id === id);
+      if (!x) return;
+      el("pnt_id").value = x.panitia_id;
+      el("pnt_name").value = x.full_name || "";
+      el("pnt_role").value = x.role_title || "";
+      el("pnt_phone").value = x.phone || "";
+      el("pnt_packets").value = Number(x.packets || 0);
+      el("pnt_status").value = x.status || "terjadwal";
+      el("pnt_notes").value = x.notes || "";
+      el("pntCancelBtn")?.classList.remove("hidden");
+    });
+  });
+  document.querySelectorAll("[data-del-recap]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const [type, id] = (btn.getAttribute("data-del-recap") || "").split(":");
+      if (!type || !id || !confirm("Hapus data ini?")) return;
+      btn.disabled = true;
+      try {
+        const r = await apiPost("admin.delete_recap", { type, id });
+        if (type === "mustahiq") state.mustahiqCache = r.items || [];
+        else state.panitiaCache = r.items || [];
+        renderAdmin(false);
+      } catch (err) { alert(err.message); btn.disabled = false; }
+    });
   });
   el("broadcastForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
