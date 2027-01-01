@@ -2966,21 +2966,35 @@ input:focus, select:focus, textarea:focus {
 
 .top-link {
   color: var(--emerald-900);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--mint-nav-border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.top-link:hover {
-  background: rgba(47, 111, 98, 0.1);
-  color: var(--emerald-950);
-}
-
-.top-link.active {
+.top-link:hover,
+.nav-dropdown.open > .top-link,
+.nav-dropdown:hover > .top-link {
   background: var(--surface);
+  border-color: var(--emerald-600);
   color: var(--emerald-950);
-  box-shadow: 0 2px 6px rgba(27, 58, 51, 0.06);
+  box-shadow: 0 2px 8px rgba(27, 58, 51, 0.08);
+}
+
+.top-link.active,
+.nav-dropdown.open > .top-link.active,
+.nav-dropdown:hover > .top-link.active {
+  background: var(--emerald-900);
+  border-color: var(--emerald-900);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 44, 34, 0.16);
 }
 
 .top-link.active::after {
-  background: var(--gold-500);
+  display: none;
 }
 
 .user-pill,
